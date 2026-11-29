@@ -72,7 +72,7 @@ function breathingPads(resolved: ResolvedLocalTtsVoice): { sentencePad: number; 
 /** Whether a take of `spokenText` is joined from breathing pieces, so it has joins to judge. */
 function hasJoins(spokenText: string, resolved: ResolvedLocalTtsVoice): boolean {
   const pads = breathingPads(resolved);
-  return planBreathingPieces(spokenText, pads?.sentencePad, pads?.commaPad, pads?.colonPad, splitPauseSeconds(pads?.commaPad)).length >= 2;
+  return planBreathingPieces(spokenText, pads?.sentencePad, pads?.commaPad, pads?.colonPad, splitPauseSeconds(pads?.commaPad), resolved.splitting).length >= 2;
 }
 
 /** Render one resolved voice configuration without owning the caller's process. */
@@ -94,6 +94,7 @@ async function renderUnchecked(args: LocalTtsRenderOptions, referenceAudioSha256
   // daemon entirely; on a MISS we synth normally, then store the final WAV under the
   // key — freezing this take for every future identical request.
   const cacheParams: CacheKeyParams = {
+    splitting: resolved.splitting,
     eqHighshelfHz: resolved.eqHighshelfHz,
     eqHighshelfGainDb: resolved.eqHighshelfGainDb,
     loudnessTargetDb: resolved.loudnessTargetDb,
@@ -182,6 +183,7 @@ async function renderUnchecked(args: LocalTtsRenderOptions, referenceAudioSha256
     spokenText,
     pads: breathing ? { sentence: sentencePad, comma: commaPad, colon: colonPad } : undefined,
     splitPause,
+    splitting: resolved.splitting,
     daemonUrl: resolved.daemonUrl,
     authToken,
     referenceClip: resolved.referenceClip,

@@ -7,8 +7,12 @@ export interface Piece {
   pauseAfterSeconds: number;
 }
 
-/** utterances-v1: the job planner, with its original pacing options. */
+/** Job planner: legacy pacing by default, sentence boundaries when selected. */
 export function utterancesV1(text: string, config: NarrationPacingConfig = {}): Piece[] {
+  if (config.splitting === "sentence") {
+    const sentencePad = config.pause_strategy === "none" ? 0 : config.sentence_pause_seconds ?? 0.55;
+    return breathingV1(text, sentencePad, 0, 0);
+  }
   return planNarrationUtterances(text, config).map(piece => ({ text: piece.text, pauseAfterSeconds: piece.pause_after_seconds }));
 }
 

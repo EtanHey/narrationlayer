@@ -3,6 +3,7 @@ import type { TimingSource, WordTiming } from "../schema.js";
 export type PauseStrategy = "none" | "punctuation";
 
 export interface NarrationPacingConfig {
+  splitting?: "default" | "sentence";
   pause_strategy?: PauseStrategy;
   max_utterance_words?: number;
   min_utterance_words?: number;
