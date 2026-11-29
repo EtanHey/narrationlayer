@@ -245,6 +245,7 @@ async function resolveReference(args: Args): Promise<{
   sentencePauseSeconds?: number;
   commaPauseSeconds?: number;
   colonPauseSeconds?: number;
+  splitting?: "default" | "sentence";
 }> {
   const ref = args.reference;
   if (!ref)
@@ -344,6 +345,7 @@ async function resolveReference(args: Args): Promise<{
     atempo: cfg.atempo,
     sentencePauseSeconds: cfg.sentence_pause_seconds,
     commaPauseSeconds: cfg.comma_pause_seconds,
+    splitting: cfg.splitting,
     colonPauseSeconds: cfg.colon_pause_seconds,
   };
 }

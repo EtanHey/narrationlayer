@@ -345,3 +345,18 @@ override precedence in that separate check is deferred.
 `LOCAL_TTS_RENDER_VERSION` stays unchanged: this changes only marked scripts,
 whose spoken text already changes their cache key. It changes no cutting, pauses
 or ffmpeg chain (see CLAUDE.md Module rules and the cache-version rule above).
+
+## Profile sentence splitting
+
+A Qwen3 profile may set `render.splitting: sentence` to generate one piece per
+sentence, retaining commas, colons and other clause punctuation inside the
+sentence. Sentence pauses use `sentence_pause_seconds` (default 0.55 seconds);
+the job path honors `pause_strategy: none` with zero sentence pauses. Omitted
+`render.splitting` or `default` preserves existing planning and cache keys.
+Both paths retain the 24-word safety cap and existing middle-clause splitter
+for longer sentences; this is a conservative word bound, not a measured
+reference-duration wall. The experimental sentence arm bypassed that bound.
+The runner and stale-cache join check use the same mode-aware planner.
+Sentence mode adds `splitting: sentence` to the cache preimage; default omits
+it, so existing keys and render version stay unchanged. The public declaration
+snapshot changes because pacing and cache parameters now expose this option.

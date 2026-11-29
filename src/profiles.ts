@@ -333,6 +333,7 @@ export function qwenConfigFromProfile(profile: NarrationProfile | undefined): Pa
       profile.render.pause_strategy === "punctuation" || profile.render.pause_strategy === "none"
         ? profile.render.pause_strategy
         : undefined,
+    ...(profile.render.splitting === undefined ? {} : { splitting: parseSplitting(profile.render.splitting) }),
     max_utterance_words: parsePositiveNumber(profile.render.max_utterance_words),
     min_utterance_words: parsePositiveNumber(profile.render.min_utterance_words),
     sentence_pause_seconds: parsePositiveNumber(profile.render.sentence_pause_seconds),
@@ -389,4 +390,9 @@ export function externalCommandConfigFromProfile(profile: NarrationProfile | und
         ? profile.render.timing_backend
         : undefined,
   };
+}
+
+function parseSplitting(value: unknown): "default" | "sentence" {
+  if (value === "default" || value === "sentence") return value;
+  throw new Error("profile render.splitting must be default or sentence");
 }

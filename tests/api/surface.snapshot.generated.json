@@ -1,13 +1,13 @@
 {
-  "sha256": "0de741bf4f2a81ff64aa7f3ff372dec3bd2e9566e56cb9af9472955bf261dab2",
+  "sha256": "178e9ee35d380a8a523359c100dddef62bca68653ce2edea63174c6f5078130a",
   "files": {
     "bin/local-tts-runner.d.ts": "11d3762ac47c03c58db3221f417526bc358c4e882b73de33490ee7aed524ae9d",
     "src/api/index.d.ts": "2a693788db68ccce82f6df8e320e234ac7e1af97e4080354a98e74ffb90812f5",
     "src/audio/ffmpeg-args.d.ts": "3c879d0108f1d5f17a494d25463bead9954ee8a1944d3c20280d93a4bf998d57",
-    "src/core/render-types.d.ts": "1c84ddb3185ca0968b125829ecc3088963d1198330d2570fe5757c09cd9c5e60",
-    "src/pipelines/local-tts/take-cache.d.ts": "54dfb09c71fd65452620dd64e88cbaddceafa62cd05c166d236b35b38a32ee3e",
+    "src/core/render-types.d.ts": "c7aa9052e5dc17a486494e631ca47368e8eda34a58fb51de97f658e3e300d6fe",
+    "src/pipelines/local-tts/take-cache.d.ts": "4771ed2e67c2874e106666761879b5c15506749955df3ab7f6dce135b9b69ad4",
     "src/plan/breathing.d.ts": "6bab548964a24303e16a18b772c6c0c7437c905e740a24a249c47d9330a1a34e",
-    "src/plan/index.d.ts": "63e7034174142b2227221aaba9d655a1f5d27d81836bc1cc5e7744d6e66a6dea",
+    "src/plan/index.d.ts": "c05bc64ccb483d2014d1f58de43b6b1ea9048b65d1a028deecaead6be7cdfb25",
     "src/plan/utterances.d.ts": "14f6b4ad810911a23fb7e26665c90541004e954958936a5b8469adb2941693c8",
     "src/profiles.d.ts": "e796d269216e1197deec9d0c04fee297433a34042ec4fc660cccd1df3d48c872",
     "src/schema.d.ts": "2617a03e8be28866be4bc854a89a8766d29731e352e21439753f529851e9e512",
@@ -32,7 +32,7 @@
     },
     "CacheKeyParams": {
       "kind": "type",
-      "declaration": "// src/pipelines/local-tts/take-cache.d.ts\nexport interface CacheKeyParams {\n    takeChecks?: {\n        pitchCeilingHz: number;\n        retries: number;\n        rejectFades?: boolean;\n    };\n    eqHighshelfHz?: number;\n    eqHighshelfGainDb?: number;\n    loudnessTargetDb?: number;\n    atempo?: number;\n    sentencePauseSeconds?: number;\n    commaPauseSeconds?: number;\n    colonPauseSeconds?: number;\n}"
+      "declaration": "// src/pipelines/local-tts/take-cache.d.ts\nexport interface CacheKeyParams {\n    splitting?: \"default\" | \"sentence\";\n    takeChecks?: {\n        pitchCeilingHz: number;\n        retries: number;\n        rejectFades?: boolean;\n    };\n    eqHighshelfHz?: number;\n    eqHighshelfGainDb?: number;\n    loudnessTargetDb?: number;\n    atempo?: number;\n    sentencePauseSeconds?: number;\n    commaPauseSeconds?: number;\n    colonPauseSeconds?: number;\n}"
     },
     "clearTakeCacheReceipt": {
       "kind": "value",
@@ -88,7 +88,7 @@
     },
     "NarrationPacingConfig": {
       "kind": "type",
-      "declaration": "// src/core/render-types.d.ts\nexport interface NarrationPacingConfig {\n    pause_strategy?: PauseStrategy;\n    max_utterance_words?: number;\n    min_utterance_words?: number;\n    sentence_pause_seconds?: number;\n    comma_pause_seconds?: number;\n}"
+      "declaration": "// src/core/render-types.d.ts\nexport interface NarrationPacingConfig {\n    splitting?: \"default\" | \"sentence\";\n    pause_strategy?: PauseStrategy;\n    max_utterance_words?: number;\n    min_utterance_words?: number;\n    sentence_pause_seconds?: number;\n    comma_pause_seconds?: number;\n}"
     },
     "NarrationSegmentInput": {
       "kind": "type",

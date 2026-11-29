@@ -123,7 +123,7 @@ function splitSentence(sentence: string, maxWords: number, minWords: number): st
   return parts.flatMap((part) => splitByWordLimit(part, maxWords, minWords));
 }
 
-function pauseForUtterance(text: string, config: Required<NarrationPacingConfig>): number {
+function pauseForUtterance(text: string, config: Required<Omit<NarrationPacingConfig, "splitting">>): number {
   if (/[,;:]\s*$/.test(text)) {
     return config.comma_pause_seconds;
   }
@@ -143,7 +143,7 @@ export function planNarrationUtterances(script: string, config: NarrationPacingC
     return [{ text, pause_after_seconds: 0 }];
   }
 
-  const normalizedConfig: Required<NarrationPacingConfig> = {
+  const normalizedConfig: Required<Omit<NarrationPacingConfig, "splitting">> = {
     pause_strategy: "punctuation",
     max_utterance_words: cleanWordLimit(config.max_utterance_words),
     min_utterance_words: cleanMinimumWordLimit(config.min_utterance_words),

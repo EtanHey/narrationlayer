@@ -9,6 +9,7 @@ import path from "node:path";
  * identical request reuses the frozen accepted take. Exported for tests.
  */
 export interface CacheKeyParams {
+  splitting?: "default" | "sentence";
   takeChecks?: { pitchCeilingHz: number; retries: number; rejectFades?: boolean };
   eqHighshelfHz?: number;
   eqHighshelfGainDb?: number;
@@ -108,6 +109,7 @@ export function computeContentHashKey(input: {
   // Stable, explicit param ordering — never rely on object key insertion order.
   const p = input.params;
   const orderedParams = {
+    ...(p.splitting === "sentence" ? { splitting: p.splitting } : {}),
     eqHighshelfHz: p.eqHighshelfHz,
     eqHighshelfGainDb: p.eqHighshelfGainDb,
     loudnessTargetDb: p.loudnessTargetDb,

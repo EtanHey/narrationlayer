@@ -107,6 +107,7 @@ export function getRendererConfigFromEnv(
       profile_version: overrides.profile_version,
       reference_clip_sha: referenceClipOverridden ? undefined : overrides.reference_clip_sha,
       model: overrides.model,
+      ...(overrides.splitting === undefined ? {} : { splitting: overrides.splitting }),
       narrationlayer_commit: overrides.narrationlayer_commit,
       daemon_url: process.env.NARRATIONLAYER_QWEN3_DAEMON_URL ?? overrides.daemon_url,
       timeout_ms: numberFromEnv("NARRATIONLAYER_QWEN3_TIMEOUT_MS", overrides.timeout_ms),
