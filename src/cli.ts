@@ -6,8 +6,10 @@ import { pathToFileURL } from "node:url";
 
 import { readFile } from "node:fs/promises";
 import { checkTake } from "./quality/check-take.js";
+import { readEnv } from "./core/env.js";
 
 import { getDataDir, getStatus } from "./job-store.js";
+import { migrateHomeDirs } from "./home-dirs.js";
 import { createBakeoffJobsFromFile } from "./bakeoff.js";
 import { createDashboardDemo } from "./dashboard.js";
 import {
@@ -24,23 +26,27 @@ import {
 } from "./service.js";
 
 const HELP =
-  `NarrationLayer CLI
+  `SpokenLayer CLI (formerly NarrationLayer; the narrationlayer command still works)
 
 Usage:
-  narrationlayer doctor
-  narrationlayer check-take <wav> --sent <text-file> --words <words.json> --voice <id> --pitch-ceiling <hz> [--pieces <keep-pieces-dir>]
-  narrationlayer create-job <job.json> [--json]
-  narrationlayer render <job-id> [--json]
-  narrationlayer status <job-id>
-  narrationlayer result <job-id>
-  narrationlayer dashboard <job-id> [--open] [--audio-base-url <url>]
-  narrationlayer bakeoff-create <bakeoff.json> [--json]
-  narrationlayer qwen3-lora-prepare <config.json> [--json]
-  narrationlayer qwen3-lora-preflight <run-dir> [--json]
-  narrationlayer list-jobs
-  narrationlayer watch <job-id>
+  spokenlayer doctor
+  spokenlayer check-take <wav> --sent <text-file> --words <words.json> --voice <id> --pitch-ceiling <hz> [--pieces <keep-pieces-dir>]
+  spokenlayer create-job <job.json> [--json]
+  spokenlayer render <job-id> [--json]
+  spokenlayer status <job-id>
+  spokenlayer result <job-id>
+  spokenlayer dashboard <job-id> [--open] [--audio-base-url <url>]
+  spokenlayer bakeoff-create <bakeoff.json> [--json]
+  spokenlayer qwen3-lora-prepare <config.json> [--json]
+  spokenlayer qwen3-lora-preflight <run-dir> [--json]
+  spokenlayer list-jobs
+  spokenlayer watch <job-id>
+  spokenlayer migrate-data [--dry-run] [--json]
 
-All persistent state is under NARRATIONLAYER_DATA_DIR or ~/.narrationlayer.
+All persistent state is under SPOKENLAYER_DATA_DIR or ~/.spokenlayer. While ~/.spokenlayer is absent,
+an existing ~/.narrationlayer is used in place. migrate-data copies ~/.narrationlayer, ~/.config/narrationlayer
+and ~/.local/state/narrationlayer to their spokenlayer names, marks each copy, and never deletes the originals.
+Every SPOKENLAYER_* variable falls back to its NARRATIONLAYER_* name.
 The command also supports ` +
   "`--help`" +
   ` to show this message.
@@ -72,7 +78,7 @@ async function cmdDoctor(json = false) {
     printJson(payload);
     return;
   }
-  console.log("NarrationLayer v1");
+  console.log("SpokenLayer v1 (formerly NarrationLayer)");
   console.log(`Data directory: ${payload.data_dir}`);
   console.log(`Jobs directory: ${payload.jobs_dir}`);
   console.log(`Renderer env default: ${payload.default_renderer}`);
@@ -251,6 +257,17 @@ async function cmdListJobs() {
   printJson({ jobs: await listJobIds() });
 }
 
+async function cmdMigrateData(dryRun: boolean, json: boolean) {
+  const results = await migrateHomeDirs({ dryRun });
+  if (json) {
+    printJson({ dry_run: dryRun, results });
+    return;
+  }
+  for (const result of results) {
+    console.log(`${result.kind}: ${result.outcome} (${result.from} -> ${result.to})`);
+  }
+}
+
 export async function main() {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -303,7 +320,7 @@ export async function main() {
         payload,
         open,
         flagValue(args, "--audio-base-url") ??
-          process.env.NARRATIONLAYER_AUDIO_BASE_URL,
+          readEnv("AUDIO_BASE_URL"),
       );
       break;
     case "bakeoff-create":
@@ -320,6 +337,9 @@ export async function main() {
       break;
     case "list-jobs":
       await cmdListJobs();
+      break;
+    case "migrate-data":
+      await cmdMigrateData(hasFlag(args, "--dry-run"), json);
       break;
     default:
       throw new Error(`Unknown command: ${command}`);

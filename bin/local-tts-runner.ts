@@ -29,6 +29,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
+import { resolveHomeDir } from "../src/home-dirs.js";
 import { findProfile, qwenConfigFromProfile, warnIfNonAcceptedProfile } from "../src/profiles.js";
 import { prepareSpeechChannels as prepareDefaultChannels, type TermRule, type SpeechChannels } from "../src/text-normalize.js";
 import { clearTakeCacheReceipt } from "../src/pipelines/local-tts/take-cache.js";
@@ -70,7 +71,7 @@ interface Args {
   timeoutMs: number;
   /** Content-hash freeze cache. Default ON; --no-cache disables it. */
   cache: boolean;
-  /** Override the cache directory (default ~/.narrationlayer/tts-cache). */
+  /** Override the cache directory (default ~/.spokenlayer/tts-cache, or ~/.narrationlayer/tts-cache while only that folder exists). */
   cacheDir?: string;
   /** Render even on a HIT and replace the cached take (--refresh-cache). */
   refreshCache: boolean;
@@ -187,7 +188,7 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-const USAGE = `local-tts-runner — single text -> mono s16 WAV via narrationlayer qwen3 daemon
+const USAGE = `local-tts-runner — single text -> mono s16 WAV via spokenlayer (formerly narrationlayer) qwen3 daemon
 
 Usage:
   bun bin/local-tts-runner.ts --text "..." --output out.wav --reference <profile|path> [options]
@@ -214,7 +215,7 @@ Options:
   --timeout-ms <ms>          Synthesis timeout (default 120000)
   --cache / --no-cache       Content-hash freeze cache (default ON). On a HIT the
                              frozen WAV is copied to --output, skipping the daemon.
-  --cache-dir <path>         Cache directory (default ~/.narrationlayer/tts-cache)
+  --cache-dir <path>         Cache directory (default ~/.spokenlayer/tts-cache; ~/.narrationlayer/tts-cache while only that exists)
   --refresh-cache            Render a fresh take even on a HIT, then replace the cached
                              take with it (atomically; a failed render keeps the old one).
                              The receipt <output>.cache.json says cacheRefreshed. Not
@@ -381,7 +382,7 @@ export async function main(prepareSpeechChannels = defaultPrepareSpeechChannels)
       sampleRate: args.sampleRate,
       resolved,
       authToken,
-      cacheDir: path.resolve(expandHome(args.cacheDir ?? "~/.narrationlayer/tts-cache")),
+      cacheDir: path.resolve(args.cacheDir === undefined ? path.join(resolveHomeDir("data"), "tts-cache") : expandHome(args.cacheDir)),
       cache: args.cache,
       takeChecks: args.takeChecks ? { pitchCeilingHz: args.pitchCeilingHz!, retries: args.takeRetries ?? 2,
       rejectFades: args.rejectFades,

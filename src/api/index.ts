@@ -1,4 +1,4 @@
-// NarrationLayer's public surface: the package's "." export. Re-exports only; nothing inside the repo imports this file.
+// SpokenLayer's (formerly NarrationLayer's) public surface: the package's "." export. Re-exports only; nothing inside the repo imports this file.
 // A name is here because it was meant for outside callers, or because a public declaration names it. No per-name
 // inventory of outside callers exists, so which names an outside consumer really uses is not recorded (docs/architecture.md).
 // Changing this surface needs `bun scripts/dev/snapshot-surface.ts --update` and a reason in the PR (docs/architecture.md).

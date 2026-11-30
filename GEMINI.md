@@ -1,4 +1,7 @@
-## NarrationLayer Project Instructions
+## SpokenLayer Project Instructions
+
+SpokenLayer was formerly NarrationLayer. Old names (bins, `NARRATIONLAYER_*` env, `~/.narrationlayer`, MCP tool
+names) stay as working aliases; README "Renamed from NarrationLayer" lists them.
 
 ### Scope
 
@@ -23,7 +26,7 @@ explicit.
 Before assuming success, run:
 
 - `bun test`
-- `bun run narrationlayer doctor`
-- `bun run narrationlayer create-job examples/sample-job.json`
-- `bun run narrationlayer render <job-id>`
-- `bun run narrationlayer status <job-id>`
+- `bun run spokenlayer doctor`
+- `bun run spokenlayer create-job examples/sample-job.json`
+- `bun run spokenlayer render <job-id>`
+- `bun run spokenlayer status <job-id>`

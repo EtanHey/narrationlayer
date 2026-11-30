@@ -1,6 +1,6 @@
-# NarrationLayer
+# SpokenLayer
 
-NarrationLayer is a public-safe, backend-neutral narration service for agents.
+SpokenLayer (formerly NarrationLayer) is a public-safe, backend-neutral narration service for agents.
 It turns structured explanatory scripts into durable narrated assets with
 renderer pluggability (`fake` for deterministic local smoke tests and
 `voicelayer-qwen3` for an optional local VoiceLayer daemon, and
@@ -9,10 +9,28 @@ renderer pluggability (`fake` for deterministic local smoke tests and
 It is intentionally not Theo-specific: renderer backends are adapters only, and
 repo identity stays neutral.
 
+## Renamed from NarrationLayer
+
+SpokenLayer was called NarrationLayer. Every old name still works, so nothing needs to change
+at once:
+
+| Old name | New name | How the old name keeps working |
+|---|---|---|
+| package `narrationlayer` | `spokenlayer` | not published; consumers import `src/api/index.ts` by path |
+| bins `narrationlayer`, `narrationlayer-mcp`, `narrationlayer-local-tts` | `spokenlayer`, `spokenlayer-mcp`, `spokenlayer-local-tts` | same files, both names in `package.json` `bin`; `bun run narrationlayer` still runs the CLI |
+| env `NARRATIONLAYER_<NAME>` | `SPOKENLAYER_<NAME>` | `src/core/env.ts`: the new name wins when set, the old one is the fallback, with one deprecation note on stderr |
+| `~/.narrationlayer`, `~/.config/narrationlayer`, `~/.local/state/narrationlayer` | `~/.spokenlayer`, `~/.config/spokenlayer`, `~/.local/state/spokenlayer` | `src/home-dirs.ts`: an old folder is used in place while the new one is absent; `spokenlayer migrate-data` copies it, marks the copy and never deletes the original |
+| MCP server `narrationlayer-mcp` | `spokenlayer-mcp` | the server starts under either bin name |
+| MCP tools `create_narration_job`, `render_narration_job`, `get_narration_status`, `get_narration_result`, `list_narration_jobs` | `spokenlayer_create_job`, `spokenlayer_render_job`, `spokenlayer_get_status`, `spokenlayer_get_result`, `spokenlayer_list_jobs` | still listed and answered (`src/contract.ts` `LEGACY_MCP_TOOL_ALIASES`) |
+
+Unchanged on purpose: the job and timing JSON field names (including `narrationlayer_commit` in provenance), the render
+and checks versions, and the take-cache keys. Renaming re-renders nothing.
+
 ## Storage
 
-- Default data directory: `~/.narrationlayer`
-- Override with `NARRATIONLAYER_DATA_DIR`
+- Default data directory: `~/.spokenlayer` (an existing `~/.narrationlayer` is used in place while `~/.spokenlayer` is absent)
+- Override with `SPOKENLAYER_DATA_DIR` (or the older `NARRATIONLAYER_DATA_DIR`)
+- `bun run spokenlayer migrate-data [--dry-run]` copies the old data, config and state folders to their new names
 - Job and segment IDs must be 1–128 ASCII letters, digits, dots, underscores or
   hyphens, starting with a letter or digit. Unsafe IDs are rejected, not rewritten.
   Omitted IDs still default to a UUID for jobs and `segment-N` for segments.
@@ -34,7 +52,7 @@ bun install
 
 ## Library Use
 
-The package's front door is `src/api/index.ts` (`import { renderJob } from "narrationlayer"`):
+The package's front door is `src/api/index.ts` (`import { renderJob } from "spokenlayer"`):
 jobs, spoken-form text, the planning `Piece` and its two policies, word timing, the
 local TTS runner and its take cache, and the teleprompter. Other modules are not
 importable by package name, except the legacy file paths kept for existing callers.
@@ -44,23 +62,23 @@ The module map, the import rules and the tests that enforce them are in
 ## CLI
 
 ```bash
-bun run narrationlayer doctor
-bun run narrationlayer create-job <job.json>
-bun run narrationlayer render <job-id>
-bun run narrationlayer status <job-id>
-bun run narrationlayer result <job-id>
-bun run narrationlayer dashboard <job-id> --open
-bun run narrationlayer bakeoff-create <bakeoff.json>
-bun run narrationlayer qwen3-lora-prepare <config.json>
-bun run narrationlayer qwen3-lora-preflight <run-dir>
-bun run narrationlayer list-jobs
-bun run narrationlayer watch <job-id>
+bun run spokenlayer doctor
+bun run spokenlayer create-job <job.json>
+bun run spokenlayer render <job-id>
+bun run spokenlayer status <job-id>
+bun run spokenlayer result <job-id>
+bun run spokenlayer dashboard <job-id> --open
+bun run spokenlayer bakeoff-create <bakeoff.json>
+bun run spokenlayer qwen3-lora-prepare <config.json>
+bun run spokenlayer qwen3-lora-preflight <run-dir>
+bun run spokenlayer list-jobs
+bun run spokenlayer watch <job-id>
 ```
 
 `words.json` files rendered before PR #33 can fail the narration gate's COUNT
 check for respelled terms because they may contain spoken tokens instead of
 authored display words. Re-render the job with the current version using
-`bun run narrationlayer render <job-id>` to regenerate its timing artifacts;
+`bun run spokenlayer render <job-id>` to regenerate its timing artifacts;
 this invokes the job's configured renderer and replaces its output artifacts.
 
 Use `--json` with `doctor`, `create-job`, `render`, `bakeoff-create`,
@@ -69,7 +87,7 @@ Use `--json` with `doctor`, `create-job`, `render`, `bakeoff-create`,
 
 ### Take checks for narration builds
 
-Run `narrationlayer check-take <wav> --sent <text-file> --words <words.json> --voice <id> --pitch-ceiling <hz>` after synthesis and recognition (ffmpeg required). It prints a JSON verdict and exits 0 on pass, 1 for a failing take, or 2 for usage, input or decode errors. Supply spoken text and an array of `{word, start, end}` recognition records. The first-word screen lowercases and removes everything except ASCII letters and digits, skips leading symbol-only tokens, searches only the first three recognised tokens, accepts a word split across consecutive tokens, and matches English number words to digits in either direction (up to three tokens). This screens recognition rather than proving an acoustic omission. The build supplies each voice's pitch ceiling from that voice's controls; there is no global default. Pitch uses a dependency-free YIN difference estimator at 8 kHz, 64 ms frames, 10 ms hop, 65–450 Hz and threshold 0.2. Only full nonoverlapping one-second windows with at least ten voiced frames are judged; skipped windows have a null median. JSON reports all full windows and those above the ceiling. No judged windows fails the combined verdict. Octave and recognition errors remain possible; the build owns regeneration.
+Run `spokenlayer check-take <wav> --sent <text-file> --words <words.json> --voice <id> --pitch-ceiling <hz>` after synthesis and recognition (ffmpeg required). It prints a JSON verdict and exits 0 on pass, 1 for a failing take, or 2 for usage, input or decode errors. Supply spoken text and an array of `{word, start, end}` recognition records. The first-word screen lowercases and removes everything except ASCII letters and digits, skips leading symbol-only tokens, searches only the first three recognised tokens, accepts a word split across consecutive tokens, and matches English number words to digits in either direction (up to three tokens). This screens recognition rather than proving an acoustic omission. The build supplies each voice's pitch ceiling from that voice's controls; there is no global default. Pitch uses a dependency-free YIN difference estimator at 8 kHz, 64 ms frames, 10 ms hop, 65–450 Hz and threshold 0.2. Only full nonoverlapping one-second windows with at least ten voiced frames are judged; skipped windows have a null median. JSON reports all full windows and those above the ceiling. No judged windows fails the combined verdict. Octave and recognition errors remain possible; the build owns regeneration.
 
 The JSON also includes `wordMatch`: a whole-take, token-level edit alignment with
 zero-based sent/recognised positions, deletion/insertion/substitution evidence and
@@ -91,11 +109,11 @@ written to the take cache, so rebuilding tries again. Pitch give-up throws only 
 still publishes an earlier usable best take. Non-Latin-only spoken text skips word
 judging with `wordMatch.note: "not judged: no Latin-script words"`.
 Recognition errors fail without a
-retry or publication. This requires a Whisper model; `NARRATIONLAYER_WHISPER_BINARY`
+retry or publication. This requires a Whisper model; `SPOKENLAYER_WHISPER_BINARY`
 can override the binary for all Whisper callers. Take checks pin
 `~/.cache/whisper/ggml-large-v3-turbo.bin`, record its name in the receipt, and fail
 with its expected path when missing; they do not use the general model fallback
-or `NARRATIONLAYER_WHISPER_MODEL`. Audio bytes,
+or `SPOKENLAYER_WHISPER_MODEL`. Audio bytes,
 pauses and the render version are unchanged.
 
 After recognition, every `--take-checks` attempt also checks for a cut ending
@@ -180,11 +198,14 @@ acceptance.
 
 Starts a stdio MCP server in `src/mcp-server.ts` exposing:
 
-- `create_narration_job`
-- `render_narration_job`
-- `get_narration_status`
-- `get_narration_result`
-- `list_narration_jobs`
+- `spokenlayer_create_job`
+- `spokenlayer_render_job`
+- `spokenlayer_get_status`
+- `spokenlayer_get_result`
+- `spokenlayer_list_jobs`
+
+The server is `spokenlayer-mcp` (also startable as `narrationlayer-mcp`), and it still lists and answers the
+NarrationLayer tool names (`create_narration_job` and the rest) as deprecated aliases; see `docs/mcp-contract.md`.
 
 ```bash
 bun run mcp-server
@@ -210,11 +231,11 @@ reference audio, transcripts, tokens, or cloned voice materials.
 For local model bakeoffs, use `external-command` profiles that point to ignored
 runner scripts and reference files outside git.
 
-`NARRATIONLAYER_PROFILES_FILE` can point at one or more extra profile files
+`SPOKENLAYER_PROFILES_FILE` can point at one or more extra profile files
 separated by the platform path delimiter.
 
 For local cloned-voice dashboard demos, set `timing_backend: whisper-cli` in the
-ignored profile. NarrationLayer will measure the rendered MP3 duration with local
+ignored profile. SpokenLayer will measure the rendered MP3 duration with local
 audio tooling and use Whisper token timestamps for teleprompter word timing when
 available. Set `pause_strategy: punctuation` to synthesize shorter utterances and
 insert real silence at sentence and comma boundaries instead of relying on prompt
@@ -229,12 +250,12 @@ it retries once by default before failing the segment. Use
 `max_chunk_retries` to tune that guard for a local profile.
 
 Qwen3 LoRA profiles can add `lora_adapter_path` and `lora_scale`. When these
-fields are present, NarrationLayer forwards them to the Qwen3 daemon and fails
+fields are present, SpokenLayer forwards them to the Qwen3 daemon and fails
 closed unless the daemon explicitly confirms the adapter was applied.
 
 ## Local Model Bakeoffs
 
-`bakeoff-create` expands a shared script set into one normal NarrationLayer job
+`bakeoff-create` expands a shared script set into one normal SpokenLayer job
 per candidate. Each candidate names a `voice_profile` and renderer, so local
 Qwen3, F5-TTS MLX, IndexTTS2, VoxCPM2, or future runners can be compared through
 the same manifest and dashboard contract.
@@ -253,7 +274,7 @@ Python imports, and CUDA readiness.
 
 ## Dashboard Demo
 
-`bun run narrationlayer dashboard <job-id> --open` writes a local
+`bun run spokenlayer dashboard <job-id> --open` writes a local
 `dashboard.html` next to the job. It embeds the manifest and word timings, plays
 the generated segment audio, and highlights teleprompter words as playback
 progresses. Clicking a teleprompter word seeks the audio to that word without
@@ -263,7 +284,7 @@ the audio.
 
 By default the audio is referenced via `file://` URLs (the dashboard is meant to
 be opened directly from disk). To serve the dashboard over HTTP instead, pass
-`--audio-base-url <url>` (or set `NARRATIONLAYER_AUDIO_BASE_URL`); each segment's
+`--audio-base-url <url>` (or set `SPOKENLAYER_AUDIO_BASE_URL`); each segment's
 audio is then referenced as `<url>/<audio-filename>`.
 
 > **The HTTP server behind `--audio-base-url` must support range requests**
@@ -278,18 +299,18 @@ audio is then referenced as `<url>/<audio-filename>`.
 bun install
 bun test
 bun run typecheck
-bun run narrationlayer doctor
+bun run spokenlayer doctor
 ```
 
 ## New-Machine Fake Smoke
 
 ```bash
-export NARRATIONLAYER_DATA_DIR="$(mktemp -d)"
-bun run narrationlayer doctor
-bun run narrationlayer create-job examples/sample-job.json --json
-bun run narrationlayer render <job-id> --json
-bun run narrationlayer status <job-id>
-bun run narrationlayer dashboard <job-id> --open
+export SPOKENLAYER_DATA_DIR="$(mktemp -d)"
+bun run spokenlayer doctor
+bun run spokenlayer create-job examples/sample-job.json --json
+bun run spokenlayer render <job-id> --json
+bun run spokenlayer status <job-id>
+bun run spokenlayer dashboard <job-id> --open
 ```
 
 Expected result: `status` is `done`, `done` is `true`, `manifest_exists` is

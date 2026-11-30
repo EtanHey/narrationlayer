@@ -4,6 +4,7 @@ import path from "node:path";
 
 import type { RendererName } from "./schema.js";
 import type { ExternalCommandConfig, VoiceLayerQwen3Config } from "./core/render-types.js";
+import { readEnv } from "./core/env.js";
 
 export interface NarrationProfile {
   id: string;
@@ -218,7 +219,7 @@ function configuredProfileFiles(cwd = process.cwd()): Array<{ pathName: string; 
     { pathName: path.join(cwd, "profiles.example.yaml"), source: "example" },
     { pathName: path.join(cwd, "profiles.local.yaml"), source: "local" },
   ];
-  const envFiles = process.env.NARRATIONLAYER_PROFILES_FILE;
+  const envFiles = readEnv("PROFILES_FILE");
   if (envFiles) {
     for (const filePath of envFiles.split(path.delimiter).map((item) => item.trim()).filter(Boolean)) {
       files.push({ pathName: path.resolve(filePath), source: "env" });

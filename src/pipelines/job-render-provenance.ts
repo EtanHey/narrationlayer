@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { VoiceLayerQwen3Config } from "../core/render-types.js";
+import { readEnv } from "../core/env.js";
 
 let narrationlayerCommitCache: string | undefined;
 
@@ -9,8 +10,9 @@ export function getNarrationLayerCommit(config: VoiceLayerQwen3Config): string {
   if (config.narrationlayer_commit?.trim()) {
     return config.narrationlayer_commit.trim();
   }
-  if (process.env.NARRATIONLAYER_COMMIT?.trim()) {
-    return process.env.NARRATIONLAYER_COMMIT.trim();
+  const envCommit = readEnv("COMMIT")?.trim();
+  if (envCommit) {
+    return envCommit;
   }
   if (narrationlayerCommitCache !== undefined) {
     return narrationlayerCommitCache;

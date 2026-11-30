@@ -1,6 +1,6 @@
 # Architecture
 
-NarrationLayer separates three responsibilities:
+SpokenLayer (formerly NarrationLayer) separates three responsibilities:
 
 1. Job intake (`create-job`)
 2. Segment rendering (`render`)
@@ -42,8 +42,9 @@ library types, and Bun and `node:` types. To change the surface on purpose:
 `bun scripts/dev/snapshot-surface.ts --update`, and give the reason in the PR.
 
 `package.json` `exports` also lists every legacy module (below) as a subpath
-under its file path, for example `narrationlayer/src/schema.ts`, plus
-`narrationlayer/package.json`. No other module resolves by package name.
+under its file path, for example `spokenlayer/src/schema.ts`, plus
+`spokenlayer/package.json`. No other module resolves by package name. (The package was `narrationlayer`
+until the rename; no caller imported it by that name.)
 
 ## Layers
 
@@ -73,7 +74,7 @@ Named exemptions (a ledger `exempt` instead of an owner slice): `bin/narration-g
 |---|---|
 | A file imports only from its own layer or lower layers. Every form counts: `import`, `import type`, `export … from`, `import("…")` types, dynamic `import()`, `require()`; and every spelling of a repo file: relative, absolute, `file:` URL, or the package's own name resolved through `exports`. | `tests/architecture/boundaries.test.ts` (`scripts/dev/boundaries.ts`) |
 | At layer 2, backends, audio and timing never import each other. | same |
-| Nothing under `src/`, `bin/` or `scripts/` imports `src/api/`, by path or as `narrationlayer`. Tests may. | same (`via-api`) |
+| Nothing under `src/`, `bin/` or `scripts/` imports `src/api/`, by path or as `spokenlayer`. Tests may. | same (`via-api`) |
 | Every tracked `.ts` file under `src/`, `bin/` and `scripts/` has one ledger row; every relative import resolves to a tracked file. | same |
 | `tests/architecture/baseline.json` lists tolerated violations; it is empty and may only shrink. | same |
 | `src/cli.ts`, `src/mcp-server.ts`, `bin/local-tts-runner.ts`, `bin/narration-gate.ts` keep their `import.meta.main` block; the runner keeps `path.resolve(import.meta.dir, "..")`. | same |
@@ -106,7 +107,7 @@ The hosted `test` workflow (`.github/workflows/test.yml`) runs `bun test`,
 
 ## The two render paths
 
-Job path: `narrationlayer render <job-id>` or the MCP render tool calls
+Job path: `spokenlayer render <job-id>` or the MCP render tool calls
 `renderJob` in `src/service.ts`, which loads the job (`src/job-store.ts`),
 resolves the renderer config from the voice profile (`src/profiles.ts`) unless
 one is passed, and renders each segment with the job's renderer. For
@@ -163,7 +164,7 @@ and only the bin's own `import.meta.main` block turns them into exit 1. So a hos
 must not call it in its own process; it runs it in a child process.
 
 1. argv; clear the take-cache receipt (`src/pipelines/local-tts/take-cache.ts`)
-2. reference: a profile name (`src/profiles.ts`: `profiles.example.yaml` and `profiles.local.yaml` in the runner's parent directory, plus `NARRATIONLAYER_PROFILES_FILE`) or a direct clip path; read the auth token file
+2. reference: a profile name (`src/profiles.ts`: `profiles.example.yaml` and `profiles.local.yaml` in the runner's parent directory, plus `SPOKENLAYER_PROFILES_FILE`) or a direct clip path; read the auth token file
 3. pipeline spoken text: the injected speech preparation, default `prepareSpeechChannels` (`src/text-normalize.ts`)
 4. cache: `computeContentHashKey`; when caching is on (the default; `--no-cache` turns it off), `--refresh-cache` is not given, and the key's WAV exists, copy it, write `.spoken.txt` and the receipt, stop (with `--keep-pieces` the receipt says no pieces were rendered)
 5. synthesis of the whole text: `synthesize` (`src/pipelines/local-tts/synthesis.ts`) builds the `/synthesize` URL and the request body and calls `synthesizeQwen3` (`src/backends/qwen3-daemon.ts`)
@@ -256,7 +257,7 @@ Every new file gets a ledger row (layer, area, owner).
 ## Directory layout
 
 ```
-~/.narrationlayer/
+~/.spokenlayer/          (or ~/.narrationlayer/, used in place while ~/.spokenlayer is absent)
 └── jobs/
     └── <job-id>/
         ├── job.json
@@ -270,11 +271,13 @@ Every new file gets a ledger row (layer, area, owner).
 ## Design choices
 
 - Keep storage behavior stable and explicit in `src/job-store.ts`.
+- Read env through `src/core/env.ts` (`readEnv("NAME")`: `SPOKENLAYER_NAME`, then `NARRATIONLAYER_NAME`) and home
+  folders through `src/home-dirs.ts`; never spell a `NARRATIONLAYER_*` name or `~/.narrationlayer` path directly.
 - Keep CLI and MCP behavior on the same `src/service.ts` path.
 - Keep MCP tool names, descriptions, and input schemas in `src/contract.ts`.
 - Test contract drift against `docs/mcp-tools.json` and `docs/mcp-contract.md`.
 - Keep private profiles in ignored `profiles.local.yaml` or
-  `NARRATIONLAYER_PROFILES_FILE`.
+  `SPOKENLAYER_PROFILES_FILE`.
 - Keep bakeoffs as normal jobs: one shared script set expands to one job per
   candidate, so dashboards, manifests, and timing repair stay reusable.
 - Keep the generated dashboard as a local demo artifact, not a hosted dashboard
