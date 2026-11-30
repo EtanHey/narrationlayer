@@ -1,6 +1,7 @@
 # Runtime probe
 
-Copy `probe.example.json` to `~/.config/narrationlayer/probe.json` outside the
+Copy `probe.example.json` to `~/.config/spokenlayer/probe.json` (or the older
+`~/.config/narrationlayer/probe.json`, used while the new folder is absent) outside the
 repository, fill every placeholder, then run `python3 probe.py`. Keep tokens in
 the configured outside-repository token file. The app check always uses its root;
 clip and audio URLs must target a current dashboard. The explicit clip and relay

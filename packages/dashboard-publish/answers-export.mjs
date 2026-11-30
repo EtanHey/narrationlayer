@@ -130,7 +130,7 @@ export function report(snapshot, ids, jobs = {}) {
 }
 export async function main(args) {
   if (args.shift() !== 'export') throw Error('Usage: answers-export.mjs export --dashboard <id> --out <file.md> --runtime <local publish-runtime.mjs> [--baseline-dir <dir>] [--jobs-dir <dir>]');
-  const ids = [], dirs = []; let out, runtime = process.env.NARRATIONLAYER_PUBLISH_RUNTIME, jobsDir;
+  const ids = [], dirs = []; let out, runtime = process.env.SPOKENLAYER_PUBLISH_RUNTIME ?? process.env.NARRATIONLAYER_PUBLISH_RUNTIME, jobsDir;
   while (args.length) {
     const flag = args.shift(), value = args.shift();
     if (!value || value.startsWith('--')) throw Error('Missing option value.');

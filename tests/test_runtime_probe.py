@@ -368,6 +368,15 @@ class ProbeTests(unittest.TestCase):
         self.unreadable_runs(1)
         self.assertEqual(self.notices().count('runtime POWER-NOTICE'), 1)
 
+    def test_home_dir_uses_the_narrationlayer_folder_in_place_until_spokenlayer_exists(self):
+        home = self.root / 'home'
+        with patch.object(Path, 'home', return_value=home):
+            self.assertEqual(self.probe.home_dir('.config'), home / '.config/spokenlayer')
+            (home / '.config/narrationlayer').mkdir(parents=True)
+            self.assertEqual(self.probe.home_dir('.config'), home / '.config/narrationlayer')
+            (home / '.config/spokenlayer').mkdir(parents=True)
+            self.assertEqual(self.probe.home_dir('.config'), home / '.config/spokenlayer')
+
 
 if __name__ == '__main__':
     unittest.main()
