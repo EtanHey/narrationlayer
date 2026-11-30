@@ -2,7 +2,7 @@
 // until `migrate-data` copies them), the bin names, the MCP server and its tool names. Each test below runs an
 // old-name caller and a new-name caller against the same code.
 import { expect, test } from "bun:test";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -128,6 +128,47 @@ test("migrateHomeDirs copies and marks each old folder, never changes the origin
     writeFileSync(path.join(state.current, "own.log"), "kept\n");
     expect((await migrateHomeDirs({ home }))[2]!.outcome).toBe("target-exists");
     expect(tree(state.current)).toEqual({ "own.log": Buffer.from("kept\n").toString("base64") });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("migrateHomeDirs copies the real folder behind a symlinked old root; the original stays byte-identical", async () => {
+  const home = scratch("migrate-link");
+  try {
+    // ~/.narrationlayer and ~/.config/narrationlayer are links to real folders elsewhere (say, another disk).
+    const external = path.join(home, "external");
+    mkdirSync(path.join(external, "data", "tts-cache"), { recursive: true });
+    writeFileSync(path.join(external, "data", "tts-cache", "abc.wav"), Buffer.from([82, 73, 70, 70, 9]));
+    symlinkSync("tts-cache/abc.wav", path.join(external, "data", "latest.wav"));
+    mkdirSync(path.join(external, "config"), { recursive: true });
+    writeFileSync(path.join(external, "config", "pronunciation.yaml"), "terms: []\n");
+    const data = homeDirPair("data", home);
+    const config = homeDirPair("config", home);
+    mkdirSync(path.dirname(config.legacy), { recursive: true });
+    symlinkSync(path.join(external, "data"), data.legacy);
+    symlinkSync(path.join(external, "config"), config.legacy);
+    const before = tree(external);
+
+    const results = await migrateHomeDirs({ home });
+    expect(results.map((r) => [r.kind, r.outcome])).toEqual([["data", "copied"], ["config", "copied"], ["state", "nothing-to-copy"]]);
+    expect(tree(external)).toEqual(before); // no marker, nothing new, in either original
+    expect(lstatSync(data.legacy).isSymbolicLink() && lstatSync(config.legacy).isSymbolicLink()).toBe(true);
+    for (const [pair, sub] of [[data, "data"], [config, "config"]] as const) {
+      expect(lstatSync(pair.current).isSymbolicLink()).toBe(false);
+      expect(lstatSync(pair.current).isDirectory()).toBe(true);
+      const { [MIGRATION_MARKER]: marker, ...rest } = tree(pair.current);
+      expect(rest).toEqual(Object.fromEntries(Object.entries(before).filter(([rel]) => rel.startsWith(`${sub}/`)).map(([rel, v]) => [rel.slice(sub.length + 1), v])));
+      expect(JSON.parse(Buffer.from(marker!, "base64").toString())).toMatchObject({ from: pair.legacy, resolved_from: realpathSync(path.join(external, sub)), to: pair.current });
+    }
+    expect(lstatSync(path.join(data.current, "latest.wav")).isSymbolicLink()).toBe(true); // inner links stay links
+
+    // A dangling link at a new name is something the rename must not replace.
+    const state = homeDirPair("state", home);
+    mkdirSync(state.legacy, { recursive: true });
+    symlinkSync(path.join(home, "nowhere"), state.current);
+    expect((await migrateHomeDirs({ home }))[2]!.outcome).toBe("target-exists");
+    expect(readlinkSync(state.current)).toBe(path.join(home, "nowhere"));
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

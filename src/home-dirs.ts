@@ -1,8 +1,8 @@
 // SpokenLayer's home folders (formerly NarrationLayer's). The new folder is used when it exists; when it is absent and
 // the old one exists, the old one is used in place, so the rename never moves data or re-renders a cached take.
 // `migrateHomeDirs` copies an old folder to its new name and marks the copy. Nothing here deletes or moves a folder.
-import { existsSync } from "node:fs";
-import { cp, rename, rm, writeFile } from "node:fs/promises";
+import { existsSync, lstatSync } from "node:fs";
+import { cp, lstat, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -43,18 +43,26 @@ export async function migrateHomeDirs(options: { home?: string; dryRun?: boolean
   for (const kind of Object.keys(HOME_DIRS) as HomeDirKind[]) {
     const { current: to, legacy: from } = homeDirPair(kind, home);
     let outcome: MigrationOutcome;
-    if (existsSync(to)) {
+    // lstat, not exists: a dangling link at the new name is still something the rename must not replace.
+    if (lstatSync(to, { throwIfNoEntry: false })) {
       outcome = existsSync(path.join(to, MIGRATION_MARKER)) ? "already-migrated" : "target-exists";
     } else if (!existsSync(from)) {
       outcome = "nothing-to-copy";
     } else if (options.dryRun) {
       outcome = "would-copy";
     } else {
+      // An old root may itself be a link (say, to another disk). Copy the real folder behind it, so the new folder is
+      // an independent directory; links inside it are copied as links. Copying the root link would make the new name
+      // a second link to the original, and the marker below would land in the original.
+      const source = await realpath(from);
+      if (!(await stat(source)).isDirectory()) throw new Error(`migrate-data: ${from} is not a folder; nothing was copied`);
       // Copy beside the target and rename at the end, so an interrupted copy never becomes the folder in use.
       const partial = `${to}.partial-${process.pid}`;
       await rm(partial, { recursive: true, force: true });
-      await cp(from, partial, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true, errorOnExist: true });
-      const marker = { from, to, copied_at: now().toISOString(), note: "Copied by `spokenlayer migrate-data`; the original folder was not changed." };
+      await cp(source, partial, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true, errorOnExist: true });
+      if (!(await lstat(partial)).isDirectory()) throw new Error(`migrate-data: the copy of ${from} is not a real folder; no marker written`);
+      const marker = { from, ...(source === from ? {} : { resolved_from: source }), to, copied_at: now().toISOString(),
+        note: "Copied by `spokenlayer migrate-data`; the original folder was not changed." };
       await writeFile(path.join(partial, MIGRATION_MARKER), `${JSON.stringify(marker, null, 2)}\n`);
       await rename(partial, to);
       outcome = "copied";
