@@ -174,6 +174,29 @@ test("migrateHomeDirs copies the real folder behind a symlinked old root; the or
   }
 });
 
+test("migrateHomeDirs never writes its marker through a marker-named link in the source", async () => {
+  const home = scratch("migrate-marker-link");
+  try {
+    const external = path.join(home, "external");
+    mkdirSync(external, { recursive: true });
+    writeFileSync(path.join(external, "keep.json"), "ORIGINAL");
+    symlinkSync(path.join(external, "keep.json"), path.join(external, MIGRATION_MARKER));
+    const data = homeDirPair("data", home);
+    symlinkSync(external, data.legacy);
+    const before = tree(external);
+
+    expect((await migrateHomeDirs({ home }))[0]!.outcome).toBe("copied");
+    expect(readFileSync(path.join(external, "keep.json"), "utf8")).toBe("ORIGINAL");
+    expect(tree(external)).toEqual(before);
+    const marker = path.join(data.current, MIGRATION_MARKER);
+    expect(lstatSync(marker).isSymbolicLink()).toBe(false);
+    expect(JSON.parse(readFileSync(marker, "utf8"))).toMatchObject({ from: data.legacy, to: data.current });
+    expect(readFileSync(path.join(data.current, "keep.json"), "utf8")).toBe("ORIGINAL");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("CLI: an old-env-only run and a new-env-only run give the same create, render and status", () => {
   const home = scratch("cli-env");
   try {

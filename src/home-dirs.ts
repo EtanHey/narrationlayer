@@ -2,7 +2,7 @@
 // the old one exists, the old one is used in place, so the rename never moves data or re-renders a cached take.
 // `migrateHomeDirs` copies an old folder to its new name and marks the copy. Nothing here deletes or moves a folder.
 import { existsSync, lstatSync } from "node:fs";
-import { cp, lstat, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, realpath, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -63,7 +63,11 @@ export async function migrateHomeDirs(options: { home?: string; dryRun?: boolean
       if (!(await lstat(partial)).isDirectory()) throw new Error(`migrate-data: the copy of ${from} is not a real folder; no marker written`);
       const marker = { from, ...(source === from ? {} : { resolved_from: source }), to, copied_at: now().toISOString(),
         note: "Copied by `spokenlayer migrate-data`; the original folder was not changed." };
-      await writeFile(path.join(partial, MIGRATION_MARKER), `${JSON.stringify(marker, null, 2)}\n`);
+      // The source may hold an entry with the marker's name, even a link to an original file: remove it from the copy
+      // without following it, then create the marker exclusively, so no link can redirect the write.
+      const markerPath = path.join(partial, MIGRATION_MARKER);
+      await unlink(markerPath).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
+      await writeFile(markerPath, `${JSON.stringify(marker, null, 2)}\n`, { flag: "wx" });
       await rename(partial, to);
       outcome = "copied";
     }
