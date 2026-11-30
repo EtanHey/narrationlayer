@@ -2,6 +2,8 @@ import type { ExternalCommandConfig, VoiceLayerQwen3Config } from "./core/render
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { readEnv } from "./core/env.js";
+
 import {
   fileExists,
   getAllJobIds,
@@ -60,7 +62,7 @@ export interface RendererRuntimeConfig {
 }
 
 function numberFromEnv(name: string, fallback: number | undefined): number | undefined {
-  const raw = process.env[name];
+  const raw = readEnv(name);
   if (raw === undefined) {
     return fallback;
   }
@@ -69,7 +71,7 @@ function numberFromEnv(name: string, fallback: number | undefined): number | und
 }
 
 function anyNumberFromEnv(name: string, fallback: number | undefined): number | undefined {
-  const raw = process.env[name];
+  const raw = readEnv(name);
   if (raw === undefined) {
     return fallback;
   }
@@ -78,7 +80,7 @@ function anyNumberFromEnv(name: string, fallback: number | undefined): number | 
 }
 
 function booleanFromEnv(name: string, fallback: boolean | undefined): boolean | undefined {
-  const raw = process.env[name];
+  const raw = readEnv(name);
   if (raw === undefined) {
     return fallback;
   }
@@ -95,10 +97,11 @@ export function getRendererConfigFromEnv(
   overrides: Partial<VoiceLayerQwen3Config> = {},
   externalOverrides: Partial<ExternalCommandConfig> = {},
 ): RendererRuntimeConfig {
-  const referenceClip = process.env.NARRATIONLAYER_QWEN3_REFERENCE_CLIP;
-  const referenceText = process.env.NARRATIONLAYER_QWEN3_REFERENCE_TEXT;
-  const referenceTextPath = process.env.NARRATIONLAYER_QWEN3_REFERENCE_TEXT_PATH;
-  const referenceClips = process.env.NARRATIONLAYER_QWEN3_REFERENCE_CLIPS;
+  const referenceClip = readEnv("QWEN3_REFERENCE_CLIP");
+  const referenceText = readEnv("QWEN3_REFERENCE_TEXT");
+  const referenceTextPath = readEnv("QWEN3_REFERENCE_TEXT_PATH");
+  const referenceClips = readEnv("QWEN3_REFERENCE_CLIPS");
+  const pauseStrategy = readEnv("QWEN3_PAUSE_STRATEGY");
   const referenceClipList = referenceClips ? referenceClips.split(",").map((item) => item.trim()).filter(Boolean) : [];
   const referenceClipOverridden = Boolean(referenceClip || referenceClipList.length);
   return {
@@ -109,10 +112,10 @@ export function getRendererConfigFromEnv(
       model: overrides.model,
       ...(overrides.splitting === undefined ? {} : { splitting: overrides.splitting }),
       narrationlayer_commit: overrides.narrationlayer_commit,
-      daemon_url: process.env.NARRATIONLAYER_QWEN3_DAEMON_URL ?? overrides.daemon_url,
-      timeout_ms: numberFromEnv("NARRATIONLAYER_QWEN3_TIMEOUT_MS", overrides.timeout_ms),
-      auth_token: process.env.NARRATIONLAYER_QWEN3_AUTH_TOKEN ?? overrides.auth_token,
-      auth_token_file: process.env.NARRATIONLAYER_QWEN3_AUTH_TOKEN_FILE ?? overrides.auth_token_file,
+      daemon_url: readEnv("QWEN3_DAEMON_URL") ?? overrides.daemon_url,
+      timeout_ms: numberFromEnv("QWEN3_TIMEOUT_MS", overrides.timeout_ms),
+      auth_token: readEnv("QWEN3_AUTH_TOKEN") ?? overrides.auth_token,
+      auth_token_file: readEnv("QWEN3_AUTH_TOKEN_FILE") ?? overrides.auth_token_file,
       reference_clip: referenceClip ?? overrides.reference_clip,
       reference_text: referenceText ?? overrides.reference_text,
       reference_text_path: referenceTextPath ?? overrides.reference_text_path,
@@ -120,38 +123,34 @@ export function getRendererConfigFromEnv(
       lora_adapter_path: overrides.lora_adapter_path,
       lora_scale: overrides.lora_scale,
       timing_backend: overrides.timing_backend,
-      pause_strategy:
-        process.env.NARRATIONLAYER_QWEN3_PAUSE_STRATEGY === "punctuation" ||
-        process.env.NARRATIONLAYER_QWEN3_PAUSE_STRATEGY === "none"
-          ? process.env.NARRATIONLAYER_QWEN3_PAUSE_STRATEGY
-          : overrides.pause_strategy,
-      max_utterance_words: numberFromEnv("NARRATIONLAYER_QWEN3_MAX_UTTERANCE_WORDS", overrides.max_utterance_words),
-      min_utterance_words: numberFromEnv("NARRATIONLAYER_QWEN3_MIN_UTTERANCE_WORDS", overrides.min_utterance_words),
+      pause_strategy: pauseStrategy === "punctuation" || pauseStrategy === "none" ? pauseStrategy : overrides.pause_strategy,
+      max_utterance_words: numberFromEnv("QWEN3_MAX_UTTERANCE_WORDS", overrides.max_utterance_words),
+      min_utterance_words: numberFromEnv("QWEN3_MIN_UTTERANCE_WORDS", overrides.min_utterance_words),
       sentence_pause_seconds: numberFromEnv(
-        "NARRATIONLAYER_QWEN3_SENTENCE_PAUSE_SECONDS",
+        "QWEN3_SENTENCE_PAUSE_SECONDS",
         overrides.sentence_pause_seconds,
       ),
-      comma_pause_seconds: numberFromEnv("NARRATIONLAYER_QWEN3_COMMA_PAUSE_SECONDS", overrides.comma_pause_seconds),
-      trim_silence: booleanFromEnv("NARRATIONLAYER_QWEN3_TRIM_SILENCE", overrides.trim_silence),
-      silence_threshold_db: anyNumberFromEnv("NARRATIONLAYER_QWEN3_SILENCE_THRESHOLD_DB", overrides.silence_threshold_db),
+      comma_pause_seconds: numberFromEnv("QWEN3_COMMA_PAUSE_SECONDS", overrides.comma_pause_seconds),
+      trim_silence: booleanFromEnv("QWEN3_TRIM_SILENCE", overrides.trim_silence),
+      silence_threshold_db: anyNumberFromEnv("QWEN3_SILENCE_THRESHOLD_DB", overrides.silence_threshold_db),
       eq_highshelf_hz: overrides.eq_highshelf_hz,
       eq_highshelf_gain_db: overrides.eq_highshelf_gain_db,
       loudness_target_db: overrides.loudness_target_db,
       atempo: overrides.atempo,
       silence_padding_seconds: numberFromEnv(
-        "NARRATIONLAYER_QWEN3_SILENCE_PADDING_SECONDS",
+        "QWEN3_SILENCE_PADDING_SECONDS",
         overrides.silence_padding_seconds,
       ),
-      repair_word_timings: booleanFromEnv("NARRATIONLAYER_QWEN3_REPAIR_WORD_TIMINGS", overrides.repair_word_timings),
+      repair_word_timings: booleanFromEnv("QWEN3_REPAIR_WORD_TIMINGS", overrides.repair_word_timings),
       max_chunk_duration_seconds: numberFromEnv(
-        "NARRATIONLAYER_QWEN3_MAX_CHUNK_DURATION_SECONDS",
+        "QWEN3_MAX_CHUNK_DURATION_SECONDS",
         overrides.max_chunk_duration_seconds,
       ),
       max_chunk_seconds_per_word: numberFromEnv(
-        "NARRATIONLAYER_QWEN3_MAX_CHUNK_SECONDS_PER_WORD",
+        "QWEN3_MAX_CHUNK_SECONDS_PER_WORD",
         overrides.max_chunk_seconds_per_word,
       ),
-      max_chunk_retries: numberFromEnv("NARRATIONLAYER_QWEN3_MAX_CHUNK_RETRIES", overrides.max_chunk_retries),
+      max_chunk_retries: numberFromEnv("QWEN3_MAX_CHUNK_RETRIES", overrides.max_chunk_retries),
       whisper_binary: overrides.whisper_binary,
       whisper_model: overrides.whisper_model,
     },
@@ -232,11 +231,12 @@ export async function listJobIds(dataDir = getDataDir()): Promise<string[]> {
 export async function getDoctorSummary() {
   const dataDir = getDataDir();
   return {
-    service: "NarrationLayer",
+    service: "SpokenLayer",
+    formerly: "NarrationLayer",
     version: "v1",
     data_dir: dataDir,
     jobs_dir: path.join(dataDir, "jobs"),
-    default_renderer: process.env.NARRATIONLAYER_DEFAULT_RENDERER || "fake",
+    default_renderer: readEnv("DEFAULT_RENDERER") || "fake",
     profiles: await getProfileSummary(),
   };
 }

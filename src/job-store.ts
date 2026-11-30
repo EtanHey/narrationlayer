@@ -4,6 +4,8 @@ import path from "node:path";
 import os from "node:os";
 import { parseNarrationJob, parsePathId, type RenderManifest, type JobStatus, type NormalizedNarrationJob } from "./schema.js";
 import { resolveWithinRoot } from "./path-safety.js";
+import { readEnv } from "./core/env.js";
+import { resolveHomeDir } from "./home-dirs.js";
 
 export interface JobPaths {
   jobDir: string;
@@ -33,8 +35,8 @@ function expandHome(value: string): string {
 }
 
 export function getDataDir(): string {
-  const envDir = process.env.NARRATIONLAYER_DATA_DIR;
-  return path.resolve(expandHome(envDir || path.join(os.homedir(), ".narrationlayer")));
+  const envDir = readEnv("DATA_DIR");
+  return path.resolve(expandHome(envDir || resolveHomeDir("data")));
 }
 
 export function getJobDir(jobId: string, dataDir = getDataDir()): string {

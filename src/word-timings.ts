@@ -26,6 +26,7 @@ interface WhisperJson {
 }
 
 import type { WordTimingResult } from "./core/render-types.js";
+import { readEnv } from "./core/env.js";
 export type { WordTimingResult } from "./core/render-types.js";
 
 export interface WhisperTimingOptions {
@@ -65,7 +66,7 @@ async function resolveFirstExisting(candidates: string[]): Promise<string | unde
 }
 
 export async function resolveWhisperBinary(override?: string): Promise<string> {
-  return override || process.env.NARRATIONLAYER_WHISPER_BINARY || (await resolveFirstExisting([
+  return override || readEnv("WHISPER_BINARY") || (await resolveFirstExisting([
     path.join("/opt/homebrew", "bin", "whisper-cli"),
     path.join("/usr/local", "bin", "whisper-cli"),
   ])) || "whisper-cli";
@@ -197,7 +198,7 @@ export async function runWhisperCliWordTimings(
   const binary = await resolveWhisperBinary(options.whisper_binary);
   const model =
     options.whisper_model ||
-    process.env.NARRATIONLAYER_WHISPER_MODEL ||
+    readEnv("WHISPER_MODEL") ||
     (await resolveFirstExisting([
       "~/.cache/whisper/ggml-large-v3-turbo.bin",
       "~/.cache/whisper/ggml-large-v3-turbo-q5_0.bin",

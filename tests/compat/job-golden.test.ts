@@ -9,7 +9,7 @@ import { planNarrationUtterances } from "../../src/narration-plan.js";
 import { normalizeForSpeech } from "../../src/text-normalize.js";
 import corpus from "./fixtures/corpus.json";
 import { fixture, golden, repo, wrappers, argvLog, tool, withEnv, spawnChecked, type Mode } from "./harness.js";
-const cleanQwenEnv = () => Object.fromEntries(Object.keys(process.env).filter(key => key.startsWith("NARRATIONLAYER_QWEN3_")).map(key => [key, undefined]));
+const cleanQwenEnv = () => Object.fromEntries(Object.keys(process.env).filter(key => /^(SPOKENLAYER|NARRATIONLAYER)_QWEN3_/.test(key)).map(key => [key, undefined]));
 const commit = "f7faa86717f697bf79847eb981da2c3fb1279b67";
 function config(f: Awaited<ReturnType<typeof fixture>>, timeoutMs = 10000) {
   return { daemon_url: f.url, auth_token: "synthetic-token", reference_clip: path.join(f.root, "reference.wav"),

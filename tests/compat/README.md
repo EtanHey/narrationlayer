@@ -105,7 +105,7 @@ The job golden passes its data directory explicitly and never changes TMPDIR or
 NARRATIONLAYER_DATA_DIR. Only os.tmpdir() and its realpath assembly roots become
 $TMPDIR/$ASSEMBLY_n, preserving temp-directory location in argv and concat. PATH and
 COMPAT_ARGV remain process-global only around renderJob because the service/audio
-API has no subprocess env argument. The whole NARRATIONLAYER_QWEN3_ env family
+API has no subprocess env argument. The whole SPOKENLAYER_QWEN3_ and NARRATIONLAYER_QWEN3_ env family
 and auth fallback variables are similarly scoped to config resolution and renderJob; every changed key is restored in
 finally before fixture deletion. Commit/profile discovery tests also retain their
 narrow, restored env overrides. Run compat tests sequentially: concurrent tests

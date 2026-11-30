@@ -1,6 +1,88 @@
 {
   "mcpTools": [
     {
+      "name": "spokenlayer_create_job",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "object"
+          },
+          "job_path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": []
+      }
+    },
+    {
+      "name": "spokenlayer_render_job",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "job_id"
+        ]
+      }
+    },
+    {
+      "name": "spokenlayer_get_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "job_id"
+        ]
+      }
+    },
+    {
+      "name": "spokenlayer_get_result",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "job_id"
+        ]
+      }
+    },
+    {
+      "name": "spokenlayer_list_jobs",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "required": []
+      }
+    },
+    {
       "name": "create_narration_job",
       "inputSchema": {
         "type": "object",
@@ -95,9 +177,13 @@
     "qwen3-lora-prepare",
     "qwen3-lora-preflight",
     "list-jobs",
-    "watch"
+    "watch",
+    "migrate-data"
   ],
   "bin": {
+    "spokenlayer": "./src/cli.ts",
+    "spokenlayer-mcp": "./src/mcp-server.ts",
+    "spokenlayer-local-tts": "./bin/local-tts-runner.ts",
     "narrationlayer": "./src/cli.ts",
     "narrationlayer-mcp": "./src/mcp-server.ts",
     "narrationlayer-local-tts": "./bin/local-tts-runner.ts"

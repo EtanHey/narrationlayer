@@ -36,7 +36,7 @@ Run from a checkout after `bun install --frozen-lockfile` (including devDependen
 bun run answers export --dashboard synthetic-page --out "$HOME/answers.md" --runtime /path/to/capsule/scripts/publish-runtime.mjs
 ```
 
-Needs Node, Python 3 with `bs4` and any other imports used by the local readback, an existing Lakebed developer login, and the capsule layout: `scripts/publish-runtime.mjs`, `scripts/publish_readback.py`, and `node_modules/lakebed/dist/`. Loading the trusted local runtime runs its publisher vendor-manifest check; vendor drift refuses export. The runtime supplies deployment configuration, which stays untracked. Alternatively set `NARRATIONLAYER_PUBLISH_RUNTIME`.
+Needs Node, Python 3 with `bs4` and any other imports used by the local readback, an existing Lakebed developer login, and the capsule layout: `scripts/publish-runtime.mjs`, `scripts/publish_readback.py`, and `node_modules/lakebed/dist/`. Loading the trusted local runtime runs its publisher vendor-manifest check; vendor drift refuses export. The runtime supplies deployment configuration, which stays untracked. Alternatively set `SPOKENLAYER_PUBLISH_RUNTIME` (the older `NARRATIONLAYER_PUBLISH_RUNTIME` still works).
 
 Repeat `--dashboard` for more pages. Retained `*artifact.json` files are searched in the capsule's `.lakebed`; pass `--baseline-dir /path/to/retained-artifacts` for the publisher's optional second baseline directory (not searched automatically). `--jobs-dir /path/to/builds` cross-checks hosted titles with `<id>/job.json`.
 

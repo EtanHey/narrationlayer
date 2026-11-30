@@ -27,7 +27,7 @@ test("MCP tool names and input schemas match the frozen snapshot", () => {
 test("CLI verbs in --help and in the dispatch switch match the frozen list", () => {
   const help = nodeSpawnChecked(BUN, ["src/cli.ts", "--help"], { cwd: ROOT, timeout: 4000 });
   expect(help.status).toBe(0);
-  expect([...help.stdout.matchAll(/^\s+narrationlayer ([a-z0-9-]+)/gm)].map((m) => m[1])).toEqual(snapshot.cliVerbs);
+  expect([...help.stdout.matchAll(/^\s+spokenlayer ([a-z0-9-]+)/gm)].map((m) => m[1])).toEqual(snapshot.cliVerbs);
   const source = readFileSync(path.join(ROOT, "src/cli.ts"), "utf8");
   expect([...source.matchAll(/case "([a-z0-9-]+)":/g)].map((m) => m[1]).sort()).toEqual([...snapshot.cliVerbs].sort());
 }, 15_000);
@@ -48,7 +48,7 @@ test("the MCP server process completes initialize and tools/list over stdio", as
     send({ id: 2, method: "tools/list" });
     proc.stdin.end();
     const replies = (await new Response(proc.stdout).text()).split("\n").filter(Boolean).map((line) => JSON.parse(line));
-    expect(replies.find((r) => r.id === 1)?.result?.serverInfo?.name).toBe("narrationlayer-mcp");
+    expect(replies.find((r) => r.id === 1)?.result?.serverInfo?.name).toBe("spokenlayer-mcp");
     const tools: { name: string; inputSchema: object }[] = replies.find((r) => r.id === 2)?.result?.tools ?? [];
     expect(tools.map(({ name, inputSchema }) => ({ name, inputSchema }))).toEqual(snapshot.mcpTools);
   } finally {

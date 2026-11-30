@@ -1,6 +1,6 @@
 [
   {
-    "name": "create_narration_job",
+    "name": "spokenlayer_create_job",
     "description": "Create a queued narration job from an inline job or job JSON path.",
     "inputSchema": {
       "type": "object",
@@ -17,7 +17,7 @@
     }
   },
   {
-    "name": "render_narration_job",
+    "name": "spokenlayer_render_job",
     "description": "Render a queued narration job and return final status plus manifest.",
     "inputSchema": {
       "type": "object",
@@ -37,7 +37,7 @@
     }
   },
   {
-    "name": "get_narration_status",
+    "name": "spokenlayer_get_status",
     "description": "Get stable status for one narration job.",
     "inputSchema": {
       "type": "object",
@@ -57,7 +57,7 @@
     }
   },
   {
-    "name": "get_narration_result",
+    "name": "spokenlayer_get_result",
     "description": "Get the stored job and render manifest for one narration job.",
     "inputSchema": {
       "type": "object",
@@ -77,8 +77,95 @@
     }
   },
   {
-    "name": "list_narration_jobs",
+    "name": "spokenlayer_list_jobs",
     "description": "List stored narration job IDs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "required": []
+    }
+  },
+  {
+    "name": "create_narration_job",
+    "description": "Deprecated alias of spokenlayer_create_job (its NarrationLayer name). Create a queued narration job from an inline job or job JSON path.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object"
+        },
+        "job_path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": []
+    }
+  },
+  {
+    "name": "render_narration_job",
+    "description": "Deprecated alias of spokenlayer_render_job (its NarrationLayer name). Render a queued narration job and return final status plus manifest.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "job_id"
+      ]
+    }
+  },
+  {
+    "name": "get_narration_status",
+    "description": "Deprecated alias of spokenlayer_get_status (its NarrationLayer name). Get stable status for one narration job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "job_id"
+      ]
+    }
+  },
+  {
+    "name": "get_narration_result",
+    "description": "Deprecated alias of spokenlayer_get_result (its NarrationLayer name). Get the stored job and render manifest for one narration job.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "description": "1-128 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "job_id"
+      ]
+    }
+  },
+  {
+    "name": "list_narration_jobs",
+    "description": "Deprecated alias of spokenlayer_list_jobs (its NarrationLayer name). List stored narration job IDs.",
     "inputSchema": {
       "type": "object",
       "properties": {},

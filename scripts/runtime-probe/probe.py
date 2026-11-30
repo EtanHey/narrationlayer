@@ -12,7 +12,13 @@ import subprocess
 import tempfile
 from urllib.parse import urlsplit, urlunsplit
 
-STATE = Path(os.environ.get('NL_PROBE_STATE_DIR', Path.home() / '.local/state/narrationlayer/probe'))
+def home_dir(parent):
+    """SpokenLayer's folder under ~/<parent>; NarrationLayer's old one is used in place while the new one is absent."""
+    new, old = Path.home() / parent / 'spokenlayer', Path.home() / parent / 'narrationlayer'
+    return old if not new.exists() and old.exists() else new
+
+
+STATE = Path(os.environ.get('NL_PROBE_STATE_DIR', home_dir('.local/state') / 'probe'))
 OVERRIDES = {'app': 'NL_PROBE_APP_URL', 'clip_url': 'NL_PROBE_CLIP_URL',
              'relay_url': 'NL_PROBE_RELAY_URL', 'audio_url': 'NL_PROBE_AUDIO_URL',
              'audio_url_endpoint': 'NL_PROBE_AUDIO_URL_ENDPOINT',
@@ -24,7 +30,7 @@ PMSET_SECONDS = 10
 
 
 def load_config():
-    path = Path(os.environ.get('NL_PROBE_CONFIG', '~/.config/narrationlayer/probe.json')).expanduser()
+    path = Path(os.environ.get('NL_PROBE_CONFIG', home_dir('.config') / 'probe.json')).expanduser()
     config = json.loads(path.read_text())
     for key, env in OVERRIDES.items():
         if env in os.environ:

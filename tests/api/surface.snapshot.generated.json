@@ -1,5 +1,5 @@
 {
-  "sha256": "178e9ee35d380a8a523359c100dddef62bca68653ce2edea63174c6f5078130a",
+  "sha256": "9038abb41fd9960b333b9d495f785b46789e8217e75f2b4ce450277bfc28e3b6",
   "files": {
     "bin/local-tts-runner.d.ts": "11d3762ac47c03c58db3221f417526bc358c4e882b73de33490ee7aed524ae9d",
     "src/api/index.d.ts": "2a693788db68ccce82f6df8e320e234ac7e1af97e4080354a98e74ffb90812f5",
@@ -11,7 +11,7 @@
     "src/plan/utterances.d.ts": "14f6b4ad810911a23fb7e26665c90541004e954958936a5b8469adb2941693c8",
     "src/profiles.d.ts": "e796d269216e1197deec9d0c04fee297433a34042ec4fc660cccd1df3d48c872",
     "src/schema.d.ts": "2617a03e8be28866be4bc854a89a8766d29731e352e21439753f529851e9e512",
-    "src/service.d.ts": "6b83f9d77ef312bde23323e863f8f602163d676e5942c52d79e47d53ddddfd13",
+    "src/service.d.ts": "689be7c63d873635ac1263e50865e3e93b937efaf44d60f7daf72a43cd4d6f05",
     "src/teleprompter.d.ts": "dffeccecefebcbe6e356214890434509b8e6778f7aa3166a98859e309d482df7",
     "src/text-normalize.d.ts": "0598d5a12271eb19987d10db0090bc776ec55b41443ac7b32ad51cf9473ceebb",
     "src/word-timing-repair.d.ts": "7a162b0529b576290064a7d6ad2eb8288c5a7d64b7f527fba7a3c1e83f10f1c8",
@@ -64,7 +64,7 @@
     },
     "getDoctorSummary": {
       "kind": "value",
-      "declaration": "// src/service.d.ts\nexport declare function getDoctorSummary(): Promise<{\n    service: string;\n    version: string;\n    data_dir: string;\n    jobs_dir: string;\n    default_renderer: string;\n    profiles: import(\"./profiles.js\").ProfileSummary;\n}>;"
+      "declaration": "// src/service.d.ts\nexport declare function getDoctorSummary(): Promise<{\n    service: string;\n    formerly: string;\n    version: string;\n    data_dir: string;\n    jobs_dir: string;\n    default_renderer: string;\n    profiles: import(\"./profiles.js\").ProfileSummary;\n}>;"
     },
     "getJobResult": {
       "kind": "value",

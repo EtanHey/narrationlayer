@@ -14,6 +14,12 @@ test("documented MCP tool contract matches the shared contract exactly", async (
 
 test("shared MCP contract includes agent render and result lifecycle tools", () => {
   expect(NARRATION_MCP_TOOLS.map((tool) => tool.name)).toEqual([
+    "spokenlayer_create_job",
+    "spokenlayer_render_job",
+    "spokenlayer_get_status",
+    "spokenlayer_get_result",
+    "spokenlayer_list_jobs",
+    // NarrationLayer's names, kept as aliases with the same input schemas.
     "create_narration_job",
     "render_narration_job",
     "get_narration_status",

@@ -97,18 +97,23 @@ export async function stableArgv(root: string) {
   return stable;
 }
 export async function assertRootProfile(id: string, base = repo) {
-  const previous = process.env.NARRATIONLAYER_PROFILES_FILE;
+  const previous = process.env.NARRATIONLAYER_PROFILES_FILE, current = process.env.SPOKENLAYER_PROFILES_FILE;
   try {
-    delete process.env.NARRATIONLAYER_PROFILES_FILE;
+    delete process.env.NARRATIONLAYER_PROFILES_FILE; delete process.env.SPOKENLAYER_PROFILES_FILE;
     if ((await loadProfiles(base)).some(p => p.id === id && p.source_path === path.join(base, "profiles.local.yaml")))
       throw new Error(`Characterization fixture conflict: profiles.local.yaml overrides ${id}; use a clean worktree`);
-  } finally { if (previous === undefined) delete process.env.NARRATIONLAYER_PROFILES_FILE; else process.env.NARRATIONLAYER_PROFILES_FILE = previous; }
+  } finally {
+    if (previous === undefined) delete process.env.NARRATIONLAYER_PROFILES_FILE; else process.env.NARRATIONLAYER_PROFILES_FILE = previous;
+    if (current === undefined) delete process.env.SPOKENLAYER_PROFILES_FILE; else process.env.SPOKENLAYER_PROFILES_FILE = current;
+  }
 }
-export async function runner(f: Awaited<ReturnType<typeof fixture>>, args: string[], profileFile = true) {
+// The runner sees the SpokenLayer env names; `legacyEnv` gives it only the NarrationLayer names instead.
+export async function runner(f: Awaited<ReturnType<typeof fixture>>, args: string[], profileFile = true, legacyEnv = false) {
+  const prefix = legacyEnv ? "NARRATIONLAYER_" : "SPOKENLAYER_";
   const child = Bun.spawn([tool("bun"), path.join(repo, "bin/local-tts-runner.ts"), ...args], {
     cwd: f.root, env: { PATH: `${path.join(f.root, "tools")}${path.delimiter}${process.env.PATH}`, HOME: f.root,
-      COMPAT_ARGV: path.join(f.root, "argv.jsonl"), NARRATIONLAYER_PROFILES_FILE: profileFile ? path.join(f.root, "profiles.yaml") : undefined,
-      NARRATIONLAYER_QWEN3_DAEMON_URL: "http://127.0.0.1:1", NARRATIONLAYER_QWEN3_AUTH_TOKEN_FILE: "ignored-env-token" },
+      COMPAT_ARGV: path.join(f.root, "argv.jsonl"), [`${prefix}PROFILES_FILE`]: profileFile ? path.join(f.root, "profiles.yaml") : undefined,
+      [`${prefix}QWEN3_DAEMON_URL`]: "http://127.0.0.1:1", [`${prefix}QWEN3_AUTH_TOKEN_FILE`]: "ignored-env-token" },
     stdout: "pipe", stderr: "pipe",
   });
   const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);

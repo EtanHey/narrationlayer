@@ -1,8 +1,8 @@
 {
-  "name": "narrationlayer",
+  "name": "spokenlayer",
   "version": "1.0.0",
   "private": false,
-  "description": "Neutral narrated-asset service for script-to-voice rendering.",
+  "description": "SpokenLayer (formerly NarrationLayer): neutral narrated-asset service for script-to-voice rendering.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -12,6 +12,9 @@
     "teleprompter"
   ],
   "bin": {
+    "spokenlayer": "./src/cli.ts",
+    "spokenlayer-mcp": "./src/mcp-server.ts",
+    "spokenlayer-local-tts": "./bin/local-tts-runner.ts",
     "narrationlayer": "./src/cli.ts",
     "narrationlayer-mcp": "./src/mcp-server.ts",
     "narrationlayer-local-tts": "./bin/local-tts-runner.ts"
@@ -46,6 +49,7 @@
   },
   "scripts": {
     "build": "bun build src/cli.ts --outdir dist --target bun",
+    "spokenlayer": "bun run ./src/cli.ts",
     "narrationlayer": "bun run ./src/cli.ts",
     "mcp-server": "bun run ./src/mcp-server.ts",
     "doctor": "bun run ./src/cli.ts doctor",

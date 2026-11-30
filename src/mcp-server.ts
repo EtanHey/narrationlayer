@@ -3,7 +3,7 @@
 import process from "node:process";
 import { readFile } from "node:fs/promises";
 
-import { NARRATION_MCP_TOOLS, type McpToolContract } from "./contract.js";
+import { canonicalMcpToolName, SPOKENLAYER_MCP_TOOLS, type McpToolContract } from "./contract.js";
 import { parsePathId } from "./schema.js";
 import {
   createJobFromPayload,
@@ -34,7 +34,7 @@ type McpResponse = {
 };
 
 export function listMcpTools(): McpToolContract[] {
-  return JSON.parse(JSON.stringify(NARRATION_MCP_TOOLS)) as McpToolContract[];
+  return JSON.parse(JSON.stringify(SPOKENLAYER_MCP_TOOLS)) as McpToolContract[];
 }
 
 function writeResponse(response: McpResponse) {
@@ -76,8 +76,9 @@ function getJobId(args: Record<string, unknown>): string {
   return parsePathId(args.job_id, "job_id");
 }
 
-export async function handleMcpToolCall(tool: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
-  if (tool === "create_narration_job") {
+export async function handleMcpToolCall(requested: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  const tool = canonicalMcpToolName(requested);
+  if (tool === "spokenlayer_create_job") {
     const jobArg = args.job as unknown;
     const jobPathArg = typeof args.job_path === "string" ? args.job_path : undefined;
     let payload = jobArg;
@@ -91,26 +92,26 @@ export async function handleMcpToolCall(tool: string, args: Record<string, unkno
     return textResult(await createJobFromPayload(payload));
   }
 
-  if (tool === "render_narration_job") {
+  if (tool === "spokenlayer_render_job") {
     const jobId = getJobId(args);
     return textResult(await renderJob(jobId));
   }
 
-  if (tool === "get_narration_status") {
+  if (tool === "spokenlayer_get_status") {
     const jobId = getJobId(args);
     return textResult(await getStatusSummary(jobId));
   }
 
-  if (tool === "get_narration_result") {
+  if (tool === "spokenlayer_get_result") {
     const jobId = getJobId(args);
     return textResult(await getJobResult(jobId));
   }
 
-  if (tool === "list_narration_jobs") {
+  if (tool === "spokenlayer_list_jobs") {
     return textResult({ jobs: await listJobIds() });
   }
 
-  throw new Error(`Unknown tool: ${tool}`);
+  throw new Error(`Unknown tool: ${requested}`);
 }
 
 async function handleToolsCall(
@@ -152,7 +153,7 @@ async function handleRequest(raw: string) {
           tools: { listChanged: false },
         },
         serverInfo: {
-          name: "narrationlayer-mcp",
+          name: "spokenlayer-mcp",
           version: "0.0.1",
         },
       }),

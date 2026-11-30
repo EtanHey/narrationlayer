@@ -105,7 +105,7 @@ test("doctor prints resolved data directory", async () => {
   const dataDir = createTempDir();
   try {
     const out = await runNarrationLayer(["doctor"], dataDir);
-    expect(out).toContain("NarrationLayer v1");
+    expect(out).toContain("SpokenLayer v1 (formerly NarrationLayer)");
     expect(out).toContain(dataDir);
   } finally {
     rmSync(dataDir, { recursive: true, force: true });
