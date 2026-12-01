@@ -8,8 +8,8 @@
         "sampleRate": 24000,
         "bitsPerSample": 16
       },
-      "samples": 12960,
-      "rmsDb": -22.6
+      "samples": 4800,
+      "rmsDb": -21.3
     },
     {
       "run": "corpus[0] profile",

@@ -263,6 +263,14 @@ function clock(hour: string | number, minute: string | undefined, period: string
   return `${cardinal(hour)}${minutes ? ` ${minutes < 10 ? "oh " : ""}${cardinal(minutes)}` : ""} ${period} m`;
 }
 
+// A clock with no part of the day is said 24-hour, hour then minutes (audio-dashboard PR #145):
+// 09:46 "nine forty-six", 0:45 "zero forty-five", 22:35 "twenty-two thirty-five", 13:00
+// "thirteen hundred". No "a m"/"p m" is invented and there is no "to", "past", "quarter" or "half".
+function clock24(hour: string, minute: string): string {
+  const minutes = Number(minute);
+  return `${cardinal(hour)} ${minutes ? `${minutes < 10 ? "oh " : ""}${cardinal(minutes)}` : "hundred"}`;
+}
+
 const PROTECTED = /(`+)[\s\S]*?\1(?!`)|(~{3,})[\s\S]*?\2|https?:\/\/[^\s<>`]+/gi;
 function mapProse(text: string, transform: (prose: string) => string): string {
   let output = "";
@@ -277,7 +285,7 @@ function mapProse(text: string, transform: (prose: string) => string): string {
 const SPOKEN_RULES: Array<[RegExp, (...args: string[]) => string]> = [
   [/(?<![\w:.])((?:1[0-2]|0?[1-9])(?::[0-5]\d)?[ \t]*[ap](?:\.m\.?|m)(?!\w)(?:-[ \t]*(?:1[0-2]|0?[1-9])(?::[0-5]\d)?[ \t]*[ap](?:\.m\.?|m)(?!\w))*)(-\w+)?/gi,
     (match, times, suffix) => suffix ? match : times.replace(/(1[0-2]|0?[1-9])(?::([0-5]\d))?[ \t]*([ap])(?:\.m\.?|m)/gi, (_: string, h: string, m: string, p: string) => clock(h, m, p.toLowerCase()))],
-  [/\b(at|by|until|from)([ \t]+)([01]\d|2[0-3]):([0-5]\d)(?![\w:]|-\w|[ \t]*[ap]\.?m)/gi, (_, prefix, space, h, m) => `${prefix}${space}${clock(Number(h) % 12 || 12, m, Number(h) < 12 ? "a" : "p")}`],
+  [/\b(at|by|until|from)([ \t]+)([01]?\d|2[0-3]):([0-5]\d)(?![\w:]|-\w|[ \t]*[ap]\.?m)/gi, (_, prefix, space, h, m) => `${prefix}${space}${clock24(h, m)}`],
   [/(?<![\w#])(?:PR|pull[ \t]+request)[ \t]+#?(\d{1,6})(?![\w/]|-\d|[ \t]*[+&,][ \t]*#\d)/gi, (_, n) => `pull request ${referenceNumber(n)}`],
   [/\be\.g\./gi, () => "for example"], [/\bi\.e\./gi, () => "that is"],
   [/(?<![\w-])vs\b\.?(?!-)/g, () => "versus"], [/\bapprox\./gi, () => "approximately"],

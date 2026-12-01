@@ -190,8 +190,8 @@
       "reason": "A voice without pause settings now speaks a segment longer than 24 words as two or more generations, cut at the sentence or clause nearest the middle, with 0.14 seconds of silence between them; before, it was one generation that could stop at about 10 seconds mid-word. With pause settings, a cut made for length now pauses 0.14 seconds when the voice pads no commas (before: no pause). Segments of 24 words or fewer sound the same.",
       "previous": "edc20d12be8a3e781e2c8ee491684043fdb307c59597237d5ce51bc2eab244a2",
       "cases": {
-        "runner/direct/164d71e37171": "d4c4a38acbaa247363c996a872d4e0b6d5a03bacd5e487c188f8c55ddbcf92dc",
-        "runner/profile/1fec1ef5929e": "14ba9e1a8bf8baa6a5c3a25242b7aa93822a9e669fa5dbdb08ee9e934af7b13d",
+        "runner/direct/08c7871551b6": "03e573bfdf3b7919fa84c3814a7cc9c8b72f564a373d2585aa2698da8849179f",
+        "runner/profile/d4020ae3fd99": "b324dc37aeb34bca4e67ba011f10f19fe4304ef405137213a871da874509cca5",
         "runner/direct/d9e0f389d6eb": "dce25f44f30b9fc3e072b9c2a9292e328216c949b8be587fbb8dafc8a046763d",
         "runner/profile/3ffbb0271692": "388704ae9f242c43bc4fe8102734d2e10165b3222070e30425421e8b02da7e2d",
         "runner/direct/41820fd716fc": "2f2b384a78314a7a5b3903ae6976f8a8a175b0f293356d2a270a5b1625d3b44d",

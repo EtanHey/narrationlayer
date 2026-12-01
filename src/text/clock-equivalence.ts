@@ -1,6 +1,7 @@
 // Clock times: said as hour and minutes ("nine forty-six", "ten oh five", "zero forty-five",
-// "twenty-two thirty-five"), written as one numeral (09:46, 10:05, 0:45). The recognizer writes a
-// clock it heard as H:MM, "H, MM", H.MM or, once seen, $HH.MM (audio-dashboard PR #145).
+// "twenty-two thirty-five"; on the hour "thirteen hundred", "zero hundred"), written as one numeral
+// (09:46, 10:05, 0:45, 13:00). The recognizer writes a clock it heard as H:MM, "H, MM", H.MM or,
+// once seen, $HH.MM (audio-dashboard PR #145).
 // A clock is hour 0-23 and minutes 00-59; "oh", "o" or "zero" comes only before minutes 1-9.
 
 const DIGITS = "zero one two three four five six seven eight nine".split(" ");
@@ -22,8 +23,9 @@ function minuteWords(words: readonly string[]): number | null {
   return null;
 }
 
-/** Minutes after the hour: "forty six", or "oh"/"o"/"zero" and a digit for 01-09. */
+/** Minutes after the hour: "hundred" for 00, "forty six", or "oh"/"o"/"zero" and a digit for 01-09. */
 function minutes(words: readonly string[]): number | null {
+  if (words.length === 1 && words[0] === "hundred") return 0;
   if (words.length === 2 && (words[0] === "oh" || words[0] === "o" || words[0] === "zero")) {
     const unit = DIGITS.indexOf(words[1]);
     return unit >= 1 ? unit : null;
