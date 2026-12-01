@@ -469,9 +469,11 @@ export function normalizeWordTimingsForScript(
     };
   }
 
+  // The words matched ignoring punctuation, so keep the script's spelling: the recognizer
+  // writes a clock it heard as "2235" or "045." where the script has "22:35" and "0:45.".
   return {
     rawWords: timings,
-    words: timings.map((timing, index) => ({ ...timing, index })),
+    words: timings.map((timing, index) => ({ ...timing, word: expectedWords[index], index })),
     repaired: false,
   };
 }

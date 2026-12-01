@@ -5,9 +5,9 @@ import { normalizeWordTimingsForScript } from "../src/word-timing-repair.js";
 for (const [input, expected] of [
   ["9pm", "nine p m"], ["9 pm", "nine p m"], ["9 p.m.", "nine p m"],
   ["9PM", "nine p m"], ["11:30am", "eleven thirty a m"],
-  ["11:30 a.m.", "eleven thirty a m"], ["at 21:00", "at nine p m"],
-  ["by 21:15", "by nine fifteen p m"], ["9:05pm", "nine oh five p m"],
-  ["at 00:00", "at twelve a m"], ["at 12:00", "at twelve p m"],
+  ["11:30 a.m.", "eleven thirty a m"], ["at 21:00", "at twenty-one hundred"],
+  ["by 21:15", "by twenty-one fifteen"], ["9:05pm", "nine oh five p m"],
+  ["at 00:00", "at zero hundred"], ["at 12:00", "at twelve hundred"],
   ["PR #123", "pull request one twenty-three"], ["PR 123", "pull request one twenty-three"],
   ["pull request #123", "pull request one twenty-three"], ["e.g.", "for example"], ["i.e.", "that is"],
   ["vs.", "versus"], ["vs", "versus"], ["approx.", "approximately"], ["~5", "about five"],
@@ -136,4 +136,68 @@ test.each([
   ["%", "percent"],
 ])("percent boundaries %s", (input, expected) => {
   expect(normalizeForSpeech(input)).toBe(expected);
+});
+
+// Etan's clock rule (audio-dashboard PR #145): a clock time with no part of the day is said
+// 24-hour as its hour and minutes, never with an invented "a m"/"p m"; :00 is "hundred".
+test.each([
+  ["at 22:35", "at twenty-two thirty-five"],
+  ["at 09:46", "at nine forty-six"],
+  ["at 9:46", "at nine forty-six"],
+  ["at 10:05", "at ten oh five"],
+  ["at 00:45", "at zero forty-five"],
+  ["at 0:45", "at zero forty-five"],
+  ["at 00:00", "at zero hundred"],
+  ["at 13:00", "at thirteen hundred"],
+  ["at 00:05", "at zero oh five"],
+  ["at 23:59", "at twenty-three fifty-nine"],
+  ["The build went green at 09:46, and the page went out at 10:05.", "The build went green at nine forty-six, and the page went out at ten oh five."],
+  ["The shift starts at 22:35 and the backup runs at 0:45.", "The shift starts at twenty-two thirty-five and the backup runs at zero forty-five."],
+  ["from 09:00 until 17:30", "from nine hundred until seventeen thirty"],
+  ["by 9:46 this morning", "by nine forty-six this morning"],
+])("24-hour clock %s", (input, expected) => {
+  expect(normalizeForSpeech(input)).toBe(expected);
+});
+
+test.each([
+  ["3:05 p.m.", "three oh five p m"],
+  ["10:15 pm", "ten fifteen p m"],
+  ["at 10:15 pm", "at ten fifteen p m"],
+  ["7:30 AM", "seven thirty a m"],
+  ["at 7:30 AM", "at seven thirty a m"],
+  ["at 09:46 am", "at nine forty-six a m"],
+])("a 12-hour clock keeps its written part of the day %s", (input, expected) => {
+  expect(normalizeForSpeech(input)).toBe(expected);
+});
+
+test.each([
+  "9/46", "won 3-2", "a 1:2 ratio", "a 2:1 split", "John 3:16", "at 1:2", "at 2:1",
+  "at 24:00", "at 25:10", "at 23:60", "at 9:60", "at 123:45", "22:35", "at 09:46-mini",
+])("non-clock numbers stay as written: %s", (input) => {
+  expect(normalizeForSpeech(input)).toBe(input);
+});
+
+test("read-along: 09:46 stays one script word over \"nine forty-six\"", () => {
+  const script = "Green at 09:46, then out.";
+  const spoken = normalizeForSpeech(script);
+  expect(spoken).toBe("Green at nine forty-six, then out.");
+  const raw = ["Green", "at", "nine", "forty-six,", "then", "out."].map((word, i) => ({ index: i, word, start: i * .5, end: (i + 1) * .5 }));
+  const result = normalizeWordTimingsForScript(script, raw, 3, deriveSpeechAliases(script, spoken));
+  expect(result.words.map(({ word, start, end }) => [word, start, end])).toEqual([
+    ["Green", 0, .5], ["at", .5, 1], ["09:46,", 1, 2], ["then", 2, 2.5], ["out.", 2.5, 3],
+  ]);
+  expect(result.estimated).toBe(false);
+});
+
+// Live (theo-c4s, 1 Dec): Whisper wrote "twenty-two thirty-five" as "2235" and "zero forty-five"
+// as "045."; every word then matched the script ignoring punctuation, and the read-along showed
+// the recognizer's spelling instead of the script's "22:35" and "0:45.".
+test("read-along keeps the script's spelling when the recognizer drops a clock's colon", () => {
+  const script = "The shift starts at 22:35 and the backup runs at 0:45.";
+  const heard = ["The", "shift", "starts", "at", "2235", "and", "the", "backup", "runs", "at", "045."];
+  const raw = heard.map((word, i) => ({ index: i, word, start: i * .5, end: (i + 1) * .5 }));
+  const result = normalizeWordTimingsForScript(script, raw, 5.5, deriveSpeechAliases(script, normalizeForSpeech(script)));
+  expect(result.words.map(({ word }) => word)).toEqual(["The", "shift", "starts", "at", "22:35", "and", "the", "backup", "runs", "at", "0:45."]);
+  expect(result.words.map(({ start, end }) => [start, end])).toEqual(raw.map(({ start, end }) => [start, end]));
+  expect(result.rawWords.map(({ word }) => word)).toEqual(heard);
 });
