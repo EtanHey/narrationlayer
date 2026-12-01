@@ -1,3 +1,5 @@
+import { clockKeys } from "./clock-equivalence.js";
+
 // Explicit transcription aliases, never edit-distance or general suffix guessing.
 const SPELLINGS: Readonly<Record<string, string>> = Object.fromEntries([
   ["colour", "color"], ["colours", "colors"], ["colourful", "colorful"],
@@ -185,13 +187,41 @@ export function transcriptionNumberKeys(tokens: readonly string[], options: { ba
   return [...keys];
 }
 
-/** Index numeric spans once, retaining original token boundaries for edit evidence. */
-export function transcriptionNumbers(tokens: readonly string[]): Map<string, number>[] {
+/**
+ * Tokens of the texts in order (the recognizer's words, or one sent text) and the text between each
+ * token and the next (`gaps[k]` sits between tokens k and k+1; separate texts join with a space).
+ */
+export function transcriptionTokens(texts: readonly string[]): { tokens: string[]; gaps: string[] } {
+  const tokens: string[] = [], gaps: string[] = [];
+  let carry = "";
+  texts.forEach((text, index) => {
+    if (index) carry += " ";
+    let last = 0;
+    for (const match of text.matchAll(TRANSCRIPTION_TOKEN)) {
+      if (tokens.length) gaps.push(carry + text.slice(last, match.index));
+      carry = "";
+      tokens.push(match[0]);
+      last = match.index + match[0].length;
+    }
+    carry += text.slice(last);
+  });
+  return { tokens, gaps };
+}
+
+/**
+ * Index numeric spans once, retaining original token boundaries for edit evidence. Given the gaps
+ * between tokens (transcriptionTokens), the word check's index also holds clock keys
+ * (clock-equivalence.ts); `heard` marks the recognizer's side. Word-timing repair keeps number keys only.
+ */
+export function transcriptionNumbers(tokens: readonly string[], options: { heard?: boolean; gaps?: readonly string[] } = {}): Map<string, number>[] {
   return tokens.map((_, start) => {
     const spans = new Map<string, number>();
     // Twelve original tokens covers ordinary compound numbers; never scan an unbounded phrase.
     for (let length = 1; length <= Math.min(12, tokens.length - start); length++) {
-      for (const key of transcriptionNumberKeys(tokens.slice(start, start + length))) spans.set(key, length);
+      const span = tokens.slice(start, start + length);
+      for (const key of transcriptionNumberKeys(span)) spans.set(key, length);
+      if (!options.gaps) continue;
+      for (const key of clockKeys(span, options.gaps.slice(start, start + length - 1), { heard: options.heard, previous: tokens[start - 1] })) spans.set(key, length);
     }
     return spans;
   });
