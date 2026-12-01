@@ -158,8 +158,8 @@ The S2d builder (w52, 2026-11-14) compared state and effects against bf3e3f82
 on 220,640 transitions, zero differences. The independent reviewer (rv88,
 2026-11-14) reran 219,920 merged traversal transitions plus 478 named/setup
 calls on Bun 1.4.4 and 1.3.11, zero differences. These were scratch proofs,
-recorded in [the merge receipt](https://github.com/EtanHey/narrationlayer/pull/91#issuecomment-6867412155)
-and [the review](https://github.com/EtanHey/narrationlayer/pull/91#issuecomment-6867316348).
+recorded in [the merge receipt](https://github.com/EtanHey/spokenlayer/pull/91#issuecomment-6867412155)
+and [the review](https://github.com/EtanHey/spokenlayer/pull/91#issuecomment-6867316348).
 A later slice owes validation of untyped cursors with missing or extra keys;
 the reference-restoration comparison currently assumes full typed cursors.
 Replay effects detach accepted/control ack events before handing them out.

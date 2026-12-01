@@ -20,6 +20,7 @@ at once:
 | bins `narrationlayer`, `narrationlayer-mcp`, `narrationlayer-local-tts` | `spokenlayer`, `spokenlayer-mcp`, `spokenlayer-local-tts` | same files, both names in `package.json` `bin`; `bun run narrationlayer` still runs the CLI |
 | env `NARRATIONLAYER_<NAME>` | `SPOKENLAYER_<NAME>` | `src/core/env.ts`: the new name wins when set, the old one is the fallback, with one deprecation note on stderr |
 | `~/.narrationlayer`, `~/.config/narrationlayer`, `~/.local/state/narrationlayer` | `~/.spokenlayer`, `~/.config/spokenlayer`, `~/.local/state/spokenlayer` | `src/home-dirs.ts`: an old folder is used in place while the new one is absent; `spokenlayer migrate-data` copies it, marks the copy and never deletes the original |
+| GitHub repo `EtanHey/narrationlayer` | `EtanHey/spokenlayer` | GitHub redirects the old URL for web, git and API; local clones were repointed |
 | MCP server `narrationlayer-mcp` | `spokenlayer-mcp` | the server starts under either bin name |
 | MCP tools `create_narration_job`, `render_narration_job`, `get_narration_status`, `get_narration_result`, `list_narration_jobs` | `spokenlayer_create_job`, `spokenlayer_render_job`, `spokenlayer_get_status`, `spokenlayer_get_result`, `spokenlayer_list_jobs` | still listed and answered (`src/contract.ts` `LEGACY_MCP_TOOL_ALIASES`) |
 
