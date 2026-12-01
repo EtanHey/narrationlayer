@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { firstWordOmitted, wordMismatches } from "../src/quality/take-checks.js";
+import { normalizeForSpeech } from "../src/text-normalize.js";
 
 // Clock times are said as hour and minutes ("nine forty-six", "ten oh five", "zero forty-five") and
 // Whisper writes each one as a single numeral: 9.46, 10:05, 0.45, "22, 35" and once $22.07
@@ -178,3 +179,46 @@ test("a said clock in clock context still matches its numeral", () => {
   expect(check("Standup moved to nine oh five.", "Stand up moved to 905.")).toBe(true);
   expect(check("The backup runs zero forty-five.", "The backup runs 0.45.")).toBe(true);
 });
+
+// PR #164 says a clock on the hour as "<hour> hundred" ("thirteen hundred", "zero hundred"). The
+// hundred form keeps the clock-context rule above: "nineteen hundred" is a year unless "at" leads it.
+test("a clock said on the hour as hundred matches its numeral in clock context", () => {
+  expect(check("at thirteen hundred", "at 13:00")).toBe(true);
+  expect(check("at zero hundred", "at 0:00")).toBe(true);
+  expect(check("at zero hundred", "at 00:00")).toBe(true);
+  expect(check("at nineteen hundred", "at 19:00")).toBe(true);
+  expect(check("at twenty-one hundred", "at 21:00")).toBe(true);
+  expect(check("at thirteen hundred", "at 1300")).toBe(true);
+  expect(check("at 13:00", "at thirteen hundred")).toBe(true);
+});
+
+test("a said hundred stays a number outside clock context", () => {
+  expect(check("The year was nineteen hundred.", "The year was 19:00.")).toBe(false);
+  expect(check("Ship it by twenty hundred.", "Ship it by 20:00.")).toBe(false);
+  expect(check("at thirteen hundred", "at 14:00")).toBe(false);
+  expect(check("at thirteen hundred five", "at 13:05")).toBe(false);
+  // Plain number matching is unchanged.
+  expect(check("nine hundred people", "900 people")).toBe(true);
+});
+
+// End to end: each row of PR #164's table, normalized to the spoken text sent to the voice, then
+// word-checked against the numeral Whisper writes for it.
+const spokenThenHeard: [string, string][] = [
+  ["The audit ended at 22:35.", "The audit ended at 22:35."],
+  ["The audit ended at 09:46.", "The audit ended at 9.46."],
+  ["The audit ended at 9:46.", "The audit ended at 9.46."],
+  ["The audit ended at 10:05.", "The audit ended at 10:05."],
+  ["The audit ended at 00:45.", "The audit ended at 0:45."],
+  ["The audit ended at 0:45.", "The audit ended at 0:45."],
+  ["The audit ended at 00:00.", "The audit ended at 00:00."],
+  ["The audit ended at 13:00.", "The audit ended at 13:00."],
+  ["The audit ended at 00:05.", "The audit ended at 0:05."],
+  ["The audit ended at 9:05.", "The audit ended at 905."],
+];
+for (const [script, heard] of spokenThenHeard) {
+  test(`normalized clock passes the word check: ${script} / ${heard}`, () => {
+    const spoken = normalizeForSpeech(script);
+    expect(spoken).not.toContain(":");
+    expect(check(spoken, heard)).toBe(true);
+  });
+}

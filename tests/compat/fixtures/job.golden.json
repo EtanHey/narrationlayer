@@ -366,7 +366,7 @@
         "authorization": "Bearer synthetic-token"
       },
       "body": {
-        "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m;",
+        "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five;",
         "reference_wav": "$FIXTURE/reference.wav",
         "reference_text": "Synthetic reference.",
         "model": "synthetic-model"
@@ -657,66 +657,66 @@
           "index": 0,
           "word": "PR",
           "start": 0,
-          "end": 0.96
+          "end": 1.043
         },
         {
           "index": 1,
           "word": "1225",
-          "start": 0.96,
-          "end": 3.36
+          "start": 1.043,
+          "end": 3.652
         },
         {
           "index": 2,
           "word": "improves",
-          "start": 3.36,
-          "end": 3.84
+          "start": 3.652,
+          "end": 4.174
         },
         {
           "index": 3,
           "word": "42",
-          "start": 3.84,
-          "end": 4.8
+          "start": 4.174,
+          "end": 5.217
         },
         {
           "index": 4,
           "word": "at",
-          "start": 4.8,
-          "end": 5.28
+          "start": 5.217,
+          "end": 5.739
         },
         {
           "index": 5,
           "word": "09:05;",
-          "start": 5.28,
-          "end": 7.2
+          "start": 5.739,
+          "end": 7.304
         },
         {
           "index": 6,
           "word": "version",
-          "start": 7.2,
-          "end": 8.16
+          "start": 7.304,
+          "end": 7.826
         },
         {
           "index": 7,
           "word": "v1.2",
-          "start": 8.16,
-          "end": 10.08
+          "start": 7.826,
+          "end": 9.913
         },
         {
           "index": 8,
           "word": "runs",
-          "start": 10.08,
-          "end": 10.56
+          "start": 9.913,
+          "end": 10.435
         },
         {
           "index": 9,
           "word": "3x",
-          "start": 10.56,
-          "end": 11.52
+          "start": 10.435,
+          "end": 11.478
         },
         {
           "index": 10,
           "word": "faster.",
-          "start": 11.52,
+          "start": 11.478,
           "end": 12
         }
       ]
@@ -1255,7 +1255,7 @@
     }
   ],
   "spoken": [
-    "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+    "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
     "Release checklist - Ready. - Check the logs. - Confirm every public interface. - Review all changes before the release. - Publish the final report after each independent check has completed successfully.",
     "The public example explains a deliberately long paragraph, with enough words to cross the planning boundary: every reader can follow the sequence (including the parenthetical detail), while each synthetic sentence remains independent of private source materials and each additional clause exercises the established punctuation policy.",
     "Hello, reader: wait; go — now! Really? Yes (certainly).",
@@ -1264,7 +1264,7 @@
   "planned": [
     [
       {
-        "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m;",
+        "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five;",
         "pause_after_seconds": 0.25
       },
       {

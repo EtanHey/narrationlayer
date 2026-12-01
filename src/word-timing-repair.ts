@@ -469,9 +469,17 @@ export function normalizeWordTimingsForScript(
     };
   }
 
+  // The words matched ignoring punctuation. Keep the recognizer's spelling (it keeps a leading
+  // "-", "$" or "<" the script tokens drop), except where the script word holds a colon the
+  // recognizer dropped: a clock heard as "2235" or "045." shows as the script's "22:35" / "0:45.".
   return {
     rawWords: timings,
-    words: timings.map((timing, index) => ({ ...timing, index })),
+    words: timings.map((timing, index) => ({ ...timing, word: scriptClockSpelling(timing.word, expectedWords[index]), index })),
     repaired: false,
   };
+}
+
+/** The script's spelling for a word whose colon the recognizer dropped (a clock); otherwise the recognizer's. */
+function scriptClockSpelling(heard: string, script: string | undefined): string {
+  return script !== undefined && /\d:\d/.test(script) && !heard.includes(":") ? script : heard;
 }

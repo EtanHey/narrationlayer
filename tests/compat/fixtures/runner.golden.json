@@ -11,41 +11,15 @@
             "authorization": "Bearer synthetic-token"
           },
           "body": {
-            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
-            "reference_wav": "$FIXTURE/reference.wav",
-            "reference_text": "Synthetic reference."
-          }
-        },
-        {
-          "method": "POST",
-          "url": "$DAEMON/synthesize",
-          "headers": {
-            "content-type": "application/json",
-            "authorization": "Bearer synthetic-token"
-          },
-          "body": {
-            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m;",
-            "reference_wav": "$FIXTURE/reference.wav",
-            "reference_text": "Synthetic reference."
-          }
-        },
-        {
-          "method": "POST",
-          "url": "$DAEMON/synthesize",
-          "headers": {
-            "content-type": "application/json",
-            "authorization": "Bearer synthetic-token"
-          },
-          "body": {
-            "text": "version version one point two runs three times faster.",
+            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
             "reference_wav": "$FIXTURE/reference.wav",
             "reference_text": "Synthetic reference."
           }
         }
       ],
-      "spoken": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+      "spoken": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
       "keyPreimage": {
-        "spokenText": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+        "spokenText": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
         "referenceAudioSha256": "d072ec7c84a773df6ed61758abbc1b04057b190047f93a5cde6719207f7fc328",
         "referenceText": "Synthetic reference.",
         "params": {},
@@ -53,12 +27,12 @@
       },
       "receipt": {
         "version": 1,
-        "cacheKey": "069100869f7a7efd796249f28d22208f683f42002814af1e19a4e3b05a1912fb",
+        "cacheKey": "558b316e1de78d854d90165c79e0b41ab34cc5e48e59e59b13c478a5a2551efc",
         "cacheEnabled": true
       },
       "pieces": [
         {
-          "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m",
+          "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five",
           "padAfterSeconds": 0.22
         },
         {
@@ -88,7 +62,7 @@
             "authorization": "Bearer synthetic-token"
           },
           "body": {
-            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
             "reference_wav": "$FIXTURE/reference.wav",
             "reference_text": "Synthetic reference.",
             "model": "synthetic-model"
@@ -102,7 +76,7 @@
             "authorization": "Bearer synthetic-token"
           },
           "body": {
-            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m",
+            "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five",
             "reference_wav": "$FIXTURE/reference.wav",
             "reference_text": "Synthetic reference.",
             "model": "synthetic-model"
@@ -123,9 +97,9 @@
           }
         }
       ],
-      "spoken": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+      "spoken": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
       "keyPreimage": {
-        "spokenText": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m; version version one point two runs three times faster.",
+        "spokenText": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five; version version one point two runs three times faster.",
         "referenceAudioSha256": "d072ec7c84a773df6ed61758abbc1b04057b190047f93a5cde6719207f7fc328",
         "referenceText": "Synthetic reference.",
         "profileId": "compat-voice",
@@ -142,12 +116,12 @@
       },
       "receipt": {
         "version": 1,
-        "cacheKey": "ea5852e3b79ee20cf9465ae13038a81bb0a06bff8e45a718a027215109aa34a3",
+        "cacheKey": "3bec570afcaeca2e2dd7a350e45e43a1f930eb1e70aa5b635a70f638721fce15",
         "cacheEnabled": true
       },
       "pieces": [
         {
-          "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five a m",
+          "text": "pull request one thousand two hundred twenty-five improves forty-two percent at nine oh five",
           "padAfterSeconds": 0.22
         },
         {
@@ -991,71 +965,6 @@
         "pcm_s16le",
         "$FIXTURE/out.wav"
       ]
-    },
-    {
-      "tool": "ffmpeg",
-      "args": [
-        "-y",
-        "-i",
-        "$FIXTURE/out.wav.breath-0.raw",
-        "-ac",
-        "1",
-        "-ar",
-        "24000",
-        "-c:a",
-        "pcm_s16le",
-        "$FIXTURE/out.wav.breath-0.wav"
-      ]
-    },
-    {
-      "tool": "ffmpeg",
-      "args": [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=channel_layout=mono:sample_rate=24000",
-        "-t",
-        "0.14",
-        "-ac",
-        "1",
-        "-ar",
-        "24000",
-        "-c:a",
-        "pcm_s16le",
-        "$FIXTURE/out.wav.sil-0.wav"
-      ]
-    },
-    {
-      "tool": "ffmpeg",
-      "args": [
-        "-y",
-        "-i",
-        "$FIXTURE/out.wav.breath-1.raw",
-        "-ac",
-        "1",
-        "-ar",
-        "24000",
-        "-c:a",
-        "pcm_s16le",
-        "$FIXTURE/out.wav.breath-1.wav"
-      ]
-    },
-    {
-      "tool": "ffmpeg",
-      "args": [
-        "-y",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        "$FIXTURE/out.wav.breath.concat.txt",
-        "-c",
-        "copy",
-        "$FIXTURE/out.wav.breath.out.wav"
-      ],
-      "concat": "file '$FIXTURE/out.wav.breath-0.wav'\nfile '$FIXTURE/out.wav.sil-0.wav'\nfile '$FIXTURE/out.wav.breath-1.wav'"
     },
     {
       "tool": "ffmpeg",
