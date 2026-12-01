@@ -1,3 +1,5 @@
+import { clockKey } from "./clock-equivalence.js";
+
 // Explicit transcription aliases, never edit-distance or general suffix guessing.
 const SPELLINGS: Readonly<Record<string, string>> = Object.fromEntries([
   ["colour", "color"], ["colours", "colors"], ["colourful", "colorful"],
@@ -185,13 +187,20 @@ export function transcriptionNumberKeys(tokens: readonly string[], options: { ba
   return [...keys];
 }
 
-/** Index numeric spans once, retaining original token boundaries for edit evidence. */
-export function transcriptionNumbers(tokens: readonly string[]): Map<string, number>[] {
+/**
+ * Index numeric spans once, retaining original token boundaries for edit evidence. The word check's
+ * index also holds clock keys (clock-equivalence.ts); `heard` marks the recognizer's side, the only
+ * side where H.MM and $H.MM are clocks. Word-timing repair keeps number keys only.
+ */
+export function transcriptionNumbers(tokens: readonly string[], options: { heard?: boolean } = {}): Map<string, number>[] {
   return tokens.map((_, start) => {
     const spans = new Map<string, number>();
     // Twelve original tokens covers ordinary compound numbers; never scan an unbounded phrase.
     for (let length = 1; length <= Math.min(12, tokens.length - start); length++) {
-      for (const key of transcriptionNumberKeys(tokens.slice(start, start + length))) spans.set(key, length);
+      const span = tokens.slice(start, start + length);
+      for (const key of transcriptionNumberKeys(span)) spans.set(key, length);
+      const clock = clockKey(span, options);
+      if (clock !== null) spans.set(clock, length);
     }
     return spans;
   });
