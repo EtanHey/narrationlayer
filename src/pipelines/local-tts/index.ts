@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { runWhisperCliWordTimings } from "../../word-timings.js";
 import { CUT_ENDING_DEFAULTS, pitchRunaway, wordMismatches, type RecognisedWord, type WordCheckSetting } from "../../quality/take-checks.js";
 import { cutJoinsInKeptPieces, cutTakeEnd, readKeptPieces } from "../../quality/check-take.js";
+import { openingPitch, openingPitchReason } from "../../quality/opening-pitch.js";
 import type { TakeCheckReceipt } from "./take-cache.js";
 import { prepareWordCheckText, type SpeechChannels, type TermRule } from "../../text-normalize.js";
 import { ffmpegToMonoS16Wav, ffmpegAtempo } from "../../audio/ffmpeg-run.js";
@@ -330,9 +331,10 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
           stampChecks = true;
         }
       }
-      const pitch = (() => {
+      const { pitch, opening } = (() => {
         try {
-          return pitchRunaway(decodeMono(output, 8000), 8000, checks.pitchCeilingHz);
+          const samples = decodeMono(output, 8000);
+          return { pitch: pitchRunaway(samples, 8000, checks.pitchCeilingHz), opening: openingPitch(samples, 8000) };
         } catch {
           throw new TakeCheckError("take check execution failed; no retry performed");
         }
@@ -340,7 +342,8 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
       const tooShort = pitch.windows.length === 0;
       if (tooShort) evidence.pitchNote = "not judged: shorter than one window";
       else delete evidence.pitchNote;
-      let reason = tooShort ? undefined : pitch.worstMedianHz === null ? "pitch-unmeasurable" : pitch.failed ? "pitch-over-ceiling" : undefined;
+      let reason = tooShort ? undefined : pitch.worstMedianHz === null ? "pitch-unmeasurable" : pitch.failed ? "pitch-over-ceiling"
+        : opening.failed ? openingPitchReason(opening) : undefined;
       const pitchFailed = reason !== undefined;
       let wordFailed = false;
       let recognised: readonly RecognisedWord[] = [];
