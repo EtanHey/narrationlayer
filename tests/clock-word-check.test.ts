@@ -44,8 +44,9 @@ const clocks: [string, string][] = [
 for (const [spoken, written] of clocks) {
   test(`clock said and written match: ${spoken} / ${written}`, () => {
     expect(check(spoken, written)).toBe(true);
-    // A written clock in the script is read aloud as its hour and minutes.
-    if (!/\d\.\d/.test(written)) expect(check(written, spoken)).toBe(true);
+    // A written H:MM in the script is read aloud as its hour and minutes; H.MM and "H, MM" are a
+    // decimal and a list there (round 1).
+    if (written.includes(":")) expect(check(written, spoken)).toBe(true);
   });
 }
 
@@ -104,4 +105,55 @@ test("an opening clock heard as one numeral is not a first-word omission", () =>
   expect(firstWordOmitted("Zero forty-five was the time.", words("0.45 was the time.")).omitted).toBe(false);
   expect(firstWordOmitted("Ten oh five was the time.", words("10:05 was the time.")).omitted).toBe(false);
   expect(firstWordOmitted("Ten oh five was the time.", words("11:05 was the time.")).omitted).toBe(true);
+});
+
+// Round 1 (Codex P2): adjacent H and MM tokens are not a clock once their separator is gone. The
+// script side must itself be a clock, said as hour and minutes or written H:MM; a fraction, list,
+// decimal or money in the script never becomes one.
+test("a script fraction or list never becomes a clock", () => {
+  expect(check("Use 9/46 of the batch.", "Use 9.46 of the batch.")).toBe(false);
+  expect(check("The codes are 9, 46, and 12.", "The codes are 9.46 and 12.")).toBe(false);
+  expect(check("The codes are nine, forty-six, and twelve.", "The codes are 9.46 and 12.")).toBe(false);
+  expect(check("Pi is 3.14.", "Pi is 3:14.")).toBe(false);
+  expect(check("at 9, 05", "at nine oh five")).toBe(false);
+  expect(check("Use 9/46 of the batch.", "Use 9/46 of the batch.")).toBe(true);
+  expect(check("The codes are 9, 46, and 12.", "The codes are 9, 46, and 12.")).toBe(true);
+});
+
+// Round 1 (live, theo-c4s + whisper-cli large-v3-turbo on 9991b822e): Whisper also writes a clock
+// with no separator at all, 905 and 2235. HMM/HHMM counts only against a clock said aloud.
+const live: [string, string][] = [
+  ["The build went green at nine forty-six a m, and the page went out at ten oh five a m.",
+    "The build went green at 9.46 a.m. and the page went out at 10.05 a.m."],
+  ["The shift starts at ten thirty-five p m and the backup runs at 0:45.",
+    "The shift starts at 10:35 p.m. and the backup runs at 0:45."],
+  ["Standup moved to nine oh five, and the deploy finished at twenty-two thirty-five.",
+    "Stand up moved to 905 and the deploy finished at 2235."],
+];
+for (const [sent, heard] of live) {
+  test(`live take passes: ${heard}`, () => {
+    expect(check(sent, heard)).toBe(true);
+  });
+}
+
+test("a clock heard with no separator matches only a clock said aloud", () => {
+  expect(check("at nine forty-six", "at 946")).toBe(true);
+  expect(check("at zero forty-five", "at 045")).toBe(true);
+  expect(check("at oh forty-five", "at 0045")).toBe(true);
+  expect(check("at twenty-three fifty-nine", "at 2359")).toBe(true);
+  // A script number keeps its number match and never becomes a clock.
+  expect(check("It took nine hundred five days.", "It took 905 days.")).toBe(true);
+  expect(check("It took two thousand two hundred thirty-five days.", "It took 2235 days.")).toBe(true);
+  expect(check("It took nine hundred five days.", "It took 9:05 days.")).toBe(false);
+  expect(check("It took two thousand two hundred thirty-five days.", "It took 22:35 days.")).toBe(false);
+  expect(check("It took 905 days.", "It took 9:05 days.")).toBe(false);
+  // A written clock in the script is not what Whisper's bare 905 stands for.
+  expect(check("It was 9:05.", "It was 905.")).toBe(false);
+  // Tight: hour 0-23, minutes 00-59, three or four digits, the same clock.
+  expect(check("at twenty-four oh five", "at 2405")).toBe(false);
+  expect(check("at nine sixty", "at 960")).toBe(false);
+  expect(check("at nine oh five", "at 95")).toBe(false);
+  expect(check("at nine oh five", "at 9050")).toBe(false);
+  expect(check("at nine oh five", "at 906")).toBe(false);
+  expect(check("at nine oh five", "at $905")).toBe(false);
 });

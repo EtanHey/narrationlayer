@@ -49,29 +49,49 @@ function spokenClock(words: readonly string[]): [number, number] | null {
   return null;
 }
 
-function writtenClock(tokens: readonly string[], heard: boolean): [number, number] | null {
-  // "09:46" and "22, 35" reach here as two tokens; the separator is gone, so the minutes' two
-  // digits are what mark a clock.
+// The text between two tokens decides what they are: "9:46" is a clock, "9/46" a fraction, "9, 46"
+// a list in a script. Words said as a clock sit apart by whitespace only ("nine, forty-six" is two
+// numbers).
+const SAID_GAP = /^\s+$/;
+const HEARD_PAIR_GAP = /^(?::|,\s*)$/;
+
+function writtenClock(tokens: readonly string[], gaps: readonly string[], heard: boolean): [number, number] | null {
+  // Only H:MM is a clock in a script; the recognizer also writes one as "H, MM".
   if (tokens.length === 2 && /^\d{1,2}$/.test(tokens[0]) && /^\d{2}$/.test(tokens[1])) {
-    return [Number(tokens[0]), Number(tokens[1])];
+    const clock = heard ? HEARD_PAIR_GAP.test(gaps[0] ?? "") : gaps[0] === ":";
+    return clock ? [Number(tokens[0]), Number(tokens[1])] : null;
   }
   // H.MM is a decimal in a script ("3.14"), so only the recognizer's side reads it as a clock, and
   // only there may a stray "$" sit on it: a script's "$22.07" stays money.
   if (!heard) return null;
-  const dotted = tokens.length === 2 && tokens[0] === "$" ? tokens[1] : tokens.length === 1 ? tokens[0] : "";
+  const dotted = tokens.length === 2 && tokens[0] === "$" && gaps[0] === "" ? tokens[1] : tokens.length === 1 ? tokens[0] : "";
   const match = /^(\d{1,2})\.(\d{2})$/.exec(dotted);
   return match ? [Number(match[1]), Number(match[2])] : null;
 }
 
-/**
- * The clock key of a whole span ("clock:9:46"), or null. Two spans name the same clock time when
- * they share it. `heard` marks the recognizer's side, the only side where H.MM and $H.MM are clocks.
- */
-export function clockKey(tokens: readonly string[], options: { heard?: boolean } = {}): string | null {
-  if (!tokens.length) return null;
-  const words = tokens.flatMap(token => token.toLowerCase().split("-")).filter(Boolean);
-  const clock = writtenClock(tokens, options.heard === true) ?? spokenClock(words);
-  if (!clock) return null;
+function key(prefix: string, clock: [number, number] | null): string[] {
+  if (!clock) return [];
   const [hour, minute] = clock;
-  return hour <= 23 && minute <= 59 ? `clock:${hour}:${String(minute).padStart(2, "0")}` : null;
+  return hour <= 23 && minute <= 59 ? [`${prefix}:${hour}:${String(minute).padStart(2, "0")}`] : [];
+}
+
+/**
+ * The clock keys of a whole span ("clock:9:46"); two spans name the same clock time when they share
+ * one. `gaps[k]` is the text between tokens k and k+1. A script names a clock only by saying it or
+ * writing H:MM; the recognizer (`heard`) also writes H.MM, "H, MM", $H.MM and, for a clock said
+ * aloud, bare HMM/HHMM (905, 2235). That last form gets its own "clock-said:" key, which only a
+ * spoken clock also carries, so it never matches a script's 9:05 or "nine hundred five".
+ */
+export function clockKeys(tokens: readonly string[], gaps: readonly string[], options: { heard?: boolean } = {}): string[] {
+  if (!tokens.length) return [];
+  const heard = options.heard === true;
+  const written = writtenClock(tokens, gaps, heard);
+  if (written) return key("clock", written);
+  if (heard && tokens.length === 1) {
+    const bare = /^(\d{1,2})(\d{2})$/.exec(tokens[0]);
+    if (bare && tokens[0].length >= 3) return key("clock-said", [Number(bare[1]), Number(bare[2])]);
+  }
+  if (!gaps.slice(0, tokens.length - 1).every(gap => SAID_GAP.test(gap))) return [];
+  const said = spokenClock(tokens.flatMap(token => token.toLowerCase().split("-")).filter(Boolean));
+  return [...key("clock", said), ...key("clock-said", said)];
 }
