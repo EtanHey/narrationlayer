@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { cutEnding, cutPieceEndings, firstWordOmitted, pitchRunaway, wordMismatches, type CutEndingOptions, type CutEndingResult, type WordCheckOptions, type RecognisedWord } from "./take-checks.js";
+import { openingPitch } from "./opening-pitch.js";
 
 function parseWords(value: unknown): RecognisedWord[] {
   if (!Array.isArray(value)) throw new Error("words must be an array");
@@ -128,6 +129,7 @@ export async function checkTake(wav: string, sentFile: string, wordsFile: string
   const wordMatch = wordMismatches(sent, words, wordOptions);
   const samples = decodeMono(wav, 8000);
   const pitch = pitchRunaway(samples, 8000, ceilingHz);
+  const opening = openingPitch(samples, 8000);
   const takeEnd = cutTakeEnd(wav, words, cutOptions);
   const cutJoins: CutJoinsResult & { judged: boolean; note?: string } = await (async () => {
     if (piecesDir === undefined) return { judged: false, failed: false, piecesChecked: 0, cuts: [], note: JOINS_NOT_JUDGED };
@@ -137,6 +139,6 @@ export async function checkTake(wav: string, sentFile: string, wordsFile: string
       throw new Error(`kept pieces do not match this take: ${piecesSeconds.toFixed(3)} s of pieces, ${(samples.length / 8000).toFixed(3)} s of take`);
     return { judged: true, ...cutJoinsInKeptPieces(piecesDir, kept, words, cutOptions) };
   })();
-  return { pass: wordMatch.pass && !firstWord.omitted && !pitch.failed && pitch.worstMedianHz !== null
-    && !takeEnd.failed && !cutJoins.failed, voice, firstWord, wordMatch, pitch, cutEnding: takeEnd, cutJoins };
+  return { pass: wordMatch.pass && !firstWord.omitted && !pitch.failed && pitch.worstMedianHz !== null && !opening.failed
+    && !takeEnd.failed && !cutJoins.failed, voice, firstWord, wordMatch, pitch, openingPitch: opening, cutEnding: takeEnd, cutJoins };
 }

@@ -484,7 +484,7 @@ async function frozenKey(f: Awaited<ReturnType<typeof fixture>>) {
 const twoPieceWords = async () => [{ word: "Hello", start: 0, end: 0.3 }, { word: "moon.", start: 0.3, end: 0.6 },
   { word: "Hello", start: 1.3, end: 1.6 }, { word: "sun.", start: 1.6, end: 1.9 }];
 
-test("a version-2 joined take stays a cache hit on the default fade path", async () => {
+test("a version-3 joined take stays a cache hit on the default fade path", async () => {
   const f = await fixture(0, 1, false, "Hello moon. Hello sun.");
   let requests = 0;
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch() {
@@ -494,12 +494,12 @@ test("a version-2 joined take stays a cache hit on the default fade path", async
   f.args.resolved = { ...f.args.resolved, daemonUrl: `http://127.0.0.1:${server.port}`, sentencePauseSeconds: 0.3 };
   f.args.recogniseTake = twoPieceWords;
   try {
-    expect(TAKE_CHECKS_VERSION).toBe(2);
+    expect(TAKE_CHECKS_VERSION).toBe(3);
     const key = await frozenKey(f);
     const cached = joinTakes(tone(180, 1, "fade"), 0.3, tone(180));
     await writeFile(path.join(f.args.cacheDir, `${key}.wav`), cached);
     await writeFile(path.join(f.args.cacheDir, `${key}.checks.json`), JSON.stringify({
-      takeChecksVersion: 2, wavSha256: createHash("sha256").update(cached).digest("hex"),
+      takeChecksVersion: 3, wavSha256: createHash("sha256").update(cached).digest("hex"),
     }));
     expect((await renderLocalTts(f.args)).kind).toBe("cache-hit");
     expect(requests).toBe(0);
@@ -507,7 +507,7 @@ test("a version-2 joined take stays a cache hit on the default fade path", async
     expect(evidence.cachedChecks).toBeUndefined();
     expect(evidence.cutJoins).toEqual({ failed: false, piecesChecked: 0, cuts: [], note: "not judged: a cache hit keeps no pieces" });
     expect(await readFile(f.args.output)).toEqual(cached);
-    expect(await readTakeChecksVersion(f.args.cacheDir, key)).toBe(2);
+    expect(await readTakeChecksVersion(f.args.cacheDir, key)).toBe(3);
     expect((await renderLocalTts(f.args)).kind).toBe("cache-hit");
     expect(requests).toBe(0);
   } finally { server.stop(true); await f.close(); }

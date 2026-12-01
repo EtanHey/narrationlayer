@@ -42,9 +42,9 @@ export const LOCAL_TTS_RENDER_VERSION: number = 5;
  * when a check is added or made stricter. A checked take frozen under an older (or
  * unrecorded) version is re-made on a hit when it has breathing joins, because joins can only
  * be judged while the pieces exist; a take without joins is re-judged whole on the hit.
- * 1: word, pitch and cut-ending checks (#151). 2: the cut-join check (#152).
+ * 1: word, pitch and cut-ending checks (#151). 2: the cut-join check (#152). 3: the opening-pitch check.
  */
-export const TAKE_CHECKS_VERSION: number = 2;
+export const TAKE_CHECKS_VERSION: number = 3;
 
 /** Read a checks version only when its digest matches the candidate bytes the caller copied. */
 export async function readTakeChecksVersion(cacheDir: string, cacheKey: string,

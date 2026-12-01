@@ -202,15 +202,14 @@ function median(values: number[]): number | null {
 }
 
 // YIN difference/autocorrelation estimator, 64 ms frames, 10 ms hop,
-// 65–450 Hz. Aperiodic/quiet frames do not contribute to voiced medians.
-export function pitchRunaway(samples: Float32Array, sampleRate: number, ceilingHz: number) {
+// 65–450 Hz. Aperiodic/quiet frames are left out: only voiced frames are returned.
+export function pitchFrames(samples: Float32Array, sampleRate: number, endSample = samples.length) {
   if (!Number.isFinite(sampleRate) || sampleRate < 2000) throw new Error("invalid sample rate");
-  if (!Number.isFinite(ceilingHz) || ceilingHz <= 0) throw new Error("invalid pitch ceiling");
   const size = Math.round(sampleRate * 0.064);
   const hop = Math.round(sampleRate * 0.01);
   const lo = Math.ceil(sampleRate / 450), hi = Math.floor(sampleRate / 65);
-  const buckets: number[][] = Array.from({ length: Math.floor(samples.length / sampleRate) }, () => []);
-  for (let center = 0; center < buckets.length * sampleRate; center += hop) {
+  const frames: { center: number; hz: number }[] = [];
+  for (let center = 0; center < endSample; center += hop) {
     const frame = new Float64Array(size);
     let energy = 0;
     for (let i = 0; i < size; i++) {
@@ -234,8 +233,16 @@ export function pitchRunaway(samples: Float32Array, sampleRate: number, ceilingH
     const a = diff[lag - 1], b = diff[lag], c = diff[lag + 1];
     const offset = a + c === 2 * b ? 0 : (a - c) / (2 * (a - 2 * b + c));
     const hz = sampleRate / (lag + offset);
-    if (hz >= 65 && hz <= 450) buckets[Math.floor(center / sampleRate)].push(hz);
+    if (hz >= 65 && hz <= 450) frames.push({ center, hz });
   }
+  return frames;
+}
+
+export function pitchRunaway(samples: Float32Array, sampleRate: number, ceilingHz: number) {
+  if (!Number.isFinite(sampleRate) || sampleRate < 2000) throw new Error("invalid sample rate");
+  if (!Number.isFinite(ceilingHz) || ceilingHz <= 0) throw new Error("invalid pitch ceiling");
+  const buckets: number[][] = Array.from({ length: Math.floor(samples.length / sampleRate) }, () => []);
+  for (const { center, hz } of pitchFrames(samples, sampleRate, buckets.length * sampleRate)) buckets[Math.floor(center / sampleRate)].push(hz);
   const windows = buckets.map((values, start) => ({ start, end: Math.min(start + 1, samples.length / sampleRate), voicedFrames: values.length, medianHz: values.length >= 10 ? median(values) : null }));
   const overCeiling = windows.filter((w) => w.medianHz !== null && w.medianHz > ceilingHz);
   const voiced = windows.flatMap((w) => w.medianHz === null ? [] : [w.medianHz]);
