@@ -1,4 +1,4 @@
-import { TRANSCRIPTION_TOKEN, isTranscriptionNumberSpan, isTranscriptionSymbol, transcriptionHomophones, transcriptionNumbers, transcriptionSpelling } from "../text/transcription-equivalence.js";
+import { TRANSCRIPTION_TOKEN, isTranscriptionNumberSpan, isTranscriptionSymbol, transcriptionHomophones, transcriptionNumbers, transcriptionSpelling, transcriptionTokens } from "../text/transcription-equivalence.js";
 
 export type RecognisedWord = { word: string; start: number; end: number };
 
@@ -8,8 +8,8 @@ function normalize(word: string): string {
 }
 
 // Number keys (the word check's own equivalence) of spans starting at the first `starts` tokens.
-function openingNumberKeys(tokens: readonly string[], starts: number): Set<string> {
-  const index = transcriptionNumbers(tokens.slice(0, starts + 12));
+function openingNumberKeys({ tokens, gaps }: { tokens: string[]; gaps: string[] }, starts: number, heard: boolean): Set<string> {
+  const index = transcriptionNumbers(tokens.slice(0, starts + 12), { heard, gaps });
   // A unit-only key ("dollars") never stands in for a clipped opening number.
   return new Set(index.slice(0, starts).flatMap(spans => [...spans.keys()]).filter(key => !key.startsWith("unit:")));
 }
@@ -30,11 +30,12 @@ export function firstWordOmitted(sent: string, recognised: readonly RecognisedWo
   }
   // An opening number may be heard in its other form ("Forty percent" / "40%", "$400" / "four hundred
   // dollars"); it counts only when a span starting in the first three heard words has the same value.
-  const sentWords = sent.match(TRANSCRIPTION_TOKEN) ?? [];
-  const sentKeys = openingNumberKeys(sentWords, sentWords[0] === "$" ? 2 : 1);
+  const sentWords = transcriptionTokens([sent]);
+  const sentKeys = openingNumberKeys(sentWords, sentWords.tokens[0] === "$" ? 2 : 1, false);
   const heardWords = recognised.map(({ word }) => word.match(TRANSCRIPTION_TOKEN) ?? []).filter(parts => parts.length);
   const heardStarts = heardWords.slice(0, 3).flat().length;
-  for (const key of openingNumberKeys(heardWords.flat(), heardStarts)) if (sentKeys.has(key)) found = true;
+  const heardIndex = transcriptionTokens(recognised.map(({ word }) => word));
+  for (const key of openingNumberKeys(heardIndex, heardStarts, true)) if (sentKeys.has(key)) found = true;
   return { omitted: !found, recognisedCount: recognised.length };
 }
 
@@ -116,8 +117,10 @@ export function wordMismatches(sent: string, recognised: readonly RecognisedWord
     (item.word.match(TRANSCRIPTION_TOKEN) ?? []).map(word => ({ ...item, word, index })));
   if (!expected.length) throw new Error("sent text needs nonempty Latin-script words");
   const tolerant = options.tolerance !== false;
-  const expectedNumbers = tolerant ? transcriptionNumbers(expected) : [];
-  const heardNumbers = tolerant ? transcriptionNumbers(raw.map(w => w.word)) : [];
+  // The text between tokens tells a clock (9:46) from a fraction (9/46) or a list (9, 46).
+  const expectedNumbers = tolerant ? transcriptionNumbers(expected, { gaps: transcriptionTokens([sent]).gaps }) : [];
+  const heardGaps = transcriptionTokens(recognised.map(({ word }) => word)).gaps;
+  const heardNumbers = tolerant ? transcriptionNumbers(raw.map(w => w.word), { heard: true, gaps: heardGaps }) : [];
   type Step = { i: number; j: number; kind: WordEdit["kind"] | "match" };
   const cells: { cost: number; step: Step | null }[][] = Array.from({ length: expected.length + 1 }, () =>
     Array.from({ length: raw.length + 1 }, () => ({ cost: Infinity, step: null })));
