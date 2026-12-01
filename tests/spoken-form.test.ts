@@ -201,3 +201,14 @@ test("read-along keeps the script's spelling when the recognizer drops a clock's
   expect(result.words.map(({ start, end }) => [start, end])).toEqual(raw.map(({ start, end }) => [start, end]));
   expect(result.rawWords.map(({ word }) => word)).toEqual(heard);
 });
+
+// Codex review of #164: the read-along must keep the symbols the recognizer kept ("-5", "$400",
+// "<5"), as master does. Only a script word whose colon the recognizer dropped takes the script spelling.
+test("read-along keeps leading symbols the recognizer wrote", () => {
+  for (const script of ["It fell -5.", "It cost $400.", "Keep it <5."]) {
+    const heard = script.split(" ");
+    const raw = heard.map((word, i) => ({ index: i, word, start: i * .5, end: (i + 1) * .5 }));
+    const result = normalizeWordTimingsForScript(script, raw, heard.length * .5, deriveSpeechAliases(script, normalizeForSpeech(script)));
+    expect(result.words.map(({ word }) => word)).toEqual(heard);
+  }
+});
