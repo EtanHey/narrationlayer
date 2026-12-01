@@ -661,3 +661,27 @@ test("a cut take is never kept as the best word-mismatch take, even with fewer e
     expect(await readdir(f.args.cacheDir)).toEqual([]);
   } finally { server.stop(true); await f.close(); }
 });
+
+// audio-dashboard PR #145: six clock clips through the real engine, the recognizer writing each time
+// as one numeral; 2 of 6 passed. The take loop keeps the first take for every one of them.
+const clockTakes: [string, string][] = [
+  ["The audit ended at twenty-two thirty-five.", "The audit ended at 22, 35."],
+  ["The audit ended at nine forty-six.", "The audit ended at 9.46."],
+  ["The audit ended at zero forty-five.", "The audit ended at 0.45."],
+  ["The audit ended at ten zero five.", "The audit ended at 10:05."],
+  ["The audit ended at twenty-two zero seven.", "The audit ended at $22.07."],
+  ["The audit ended at ten oh five.", "The audit ended at 10:05."],
+];
+for (const [text, heard] of clockTakes) {
+  test(`a clock heard as one numeral keeps the first take: ${heard}`, async () => {
+    const f = await fixture(0, 1, false, text);
+    f.args.recogniseTake = async () => heard.split(" ").map((word, i) => ({ word, start: i * .1, end: (i + 1) * .1 }));
+    try {
+      expect((await renderLocalTts(f.args)).kind).toBe("rendered");
+      const evidence = (await receipt(f.args.output)).takeChecks;
+      expect(evidence.wordMatch).toMatchObject({ pass: true, edits: [] });
+      expect(evidence).toMatchObject({ attempts: 1, failures: [], gaveUp: false });
+      expect(f.calls()).toBe(1);
+    } finally { await f.close(); }
+  });
+}
