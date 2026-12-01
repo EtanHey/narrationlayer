@@ -221,7 +221,7 @@ export function transcriptionNumbers(tokens: readonly string[], options: { heard
       const span = tokens.slice(start, start + length);
       for (const key of transcriptionNumberKeys(span)) spans.set(key, length);
       if (!options.gaps) continue;
-      for (const key of clockKeys(span, options.gaps.slice(start, start + length - 1), options)) spans.set(key, length);
+      for (const key of clockKeys(span, options.gaps.slice(start, start + length - 1), { heard: options.heard, previous: tokens[start - 1] })) spans.set(key, length);
     }
     return spans;
   });

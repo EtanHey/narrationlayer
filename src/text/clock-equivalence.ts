@@ -82,7 +82,7 @@ function key(prefix: string, clock: [number, number] | null): string[] {
  * aloud, bare HMM/HHMM (905, 2235). That last form gets its own "clock-said:" key, which only a
  * spoken clock also carries, so it never matches a script's 9:05 or "nine hundred five".
  */
-export function clockKeys(tokens: readonly string[], gaps: readonly string[], options: { heard?: boolean } = {}): string[] {
+export function clockKeys(tokens: readonly string[], gaps: readonly string[], options: { heard?: boolean; previous?: string } = {}): string[] {
   if (!tokens.length) return [];
   const heard = options.heard === true;
   const written = writtenClock(tokens, gaps, heard);
@@ -92,6 +92,24 @@ export function clockKeys(tokens: readonly string[], gaps: readonly string[], op
     if (bare && tokens[0].length >= 3) return key("clock-said", [Number(bare[1]), Number(bare[2])]);
   }
   if (!gaps.slice(0, tokens.length - 1).every(gap => SAID_GAP.test(gap))) return [];
-  const said = spokenClock(tokens.flatMap(token => token.toLowerCase().split("-")).filter(Boolean));
+  const words = tokens.flatMap(token => token.toLowerCase().split("-")).filter(Boolean);
+  const said = spokenClock(words);
+  if (!said || !saidInClockContext(said, words, options.previous)) return [];
   return [...key("clock", said), ...key("clock-said", said)];
+}
+
+// Words that put a said hour-and-minutes in clock context, as audio-dashboard's read-along does.
+const CLOCK_CONTEXT = new Set(["at", "by", "until", "till", "around", "near", "since", "before", "after", "from", "about"]);
+
+/**
+ * A said hour-and-minutes is also how a year ("nineteen forty-six") or a score ("three ten") is
+ * said, so it names a clock only in clock context: an "oh"/"o"/"zero" minute ("nine oh five"),
+ * hour zero ("zero forty-five"), or a lead-in word. Hours 19 and 20 need "at" itself, because
+ * "since nineteen forty-six" and "by twenty twenty-six" are years.
+ */
+function saidInClockContext([hour]: [number, number], words: readonly string[], previous?: string): boolean {
+  const ohMinute = words.length >= 2 && ["oh", "o", "zero"].includes(words[words.length - 2]);
+  if (ohMinute || hour === 0) return true;
+  const lead = (previous ?? "").toLowerCase();
+  return hour === 19 || hour === 20 ? lead === "at" : CLOCK_CONTEXT.has(lead);
 }

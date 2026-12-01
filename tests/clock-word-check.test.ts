@@ -101,7 +101,9 @@ test("years and counts keep their number behaviour", () => {
 });
 
 test("an opening clock heard as one numeral is not a first-word omission", () => {
-  expect(firstWordOmitted("Nine forty-six was the time.", words("9.46 was the time.")).omitted).toBe(false);
+  // A bare opening "Nine forty-six" has no clock context (it is said like the year "nineteen forty-six"), so it
+  // stays a number pair: the numeral counts as a miss. The oh-minute and hour-zero forms are clocks on their own.
+  expect(firstWordOmitted("Nine forty-six was the time.", words("9.46 was the time.")).omitted).toBe(true);
   expect(firstWordOmitted("Zero forty-five was the time.", words("0.45 was the time.")).omitted).toBe(false);
   expect(firstWordOmitted("Ten oh five was the time.", words("10:05 was the time.")).omitted).toBe(false);
   expect(firstWordOmitted("Ten oh five was the time.", words("11:05 was the time.")).omitted).toBe(true);
@@ -156,4 +158,23 @@ test("a clock heard with no separator matches only a clock said aloud", () => {
   expect(check("at nine oh five", "at 9050")).toBe(false);
   expect(check("at nine oh five", "at 906")).toBe(false);
   expect(check("at nine oh five", "at $905")).toBe(false);
+});
+
+// Round 2 (Codex P2): a said hour-and-minutes is also how a year or a score is said, so it names a
+// clock only in clock context: a lead-in word ("at", "by", "until", ...; hours 19 and 20 need "at"
+// itself), an oh/zero minute, or hour zero. Each case below passed on round 1 and fails on master.
+test("a said year or score is not a clock without clock context", () => {
+  expect(check("The year was nineteen forty-six.", "The year was $19.46.")).toBe(false);
+  expect(check("The year was nineteen forty-six.", "The year was 19.46.")).toBe(false);
+  expect(check("The score was three ten.", "The score was 3.10.")).toBe(false);
+  expect(check("It has been that way since nineteen forty-six.", "It has been that way since 19.46.")).toBe(false);
+  expect(check("Ship it by twenty twenty-six.", "Ship it by 20.26.")).toBe(false);
+});
+
+test("a said clock in clock context still matches its numeral", () => {
+  expect(check("The train left at nineteen forty-six.", "The train left at 19.46.")).toBe(true);
+  expect(check("We meet around nine forty-six.", "We meet around 9.46.")).toBe(true);
+  expect(check("It closes by twenty-two thirty-five.", "It closes by 22:35.")).toBe(true);
+  expect(check("Standup moved to nine oh five.", "Stand up moved to 905.")).toBe(true);
+  expect(check("The backup runs zero forty-five.", "The backup runs 0.45.")).toBe(true);
 });
