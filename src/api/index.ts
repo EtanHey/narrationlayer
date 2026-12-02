@@ -43,7 +43,7 @@ export { applyPronunciationHints, deriveSpeechAliases, normalizeForSpeech, norma
 export { breathingV1, utterancesV1, type Piece } from "../plan/index.js";
 
 // Word timing: whisper-cli timings and their repair against the script.
-export { runWhisperCliWordTimings, type WhisperTimingOptions } from "../word-timings.js";
+export { runWhisperCliWordTimings, type WhisperRecognitionIdentity, type WhisperTimingOptions } from "../word-timings.js";
 export { normalizeWordTimingsForScript, type WordTimingAlias, type WordTimingRepairResult } from "../word-timing-repair.js";
 
 // Local TTS: the runner's argv entry, with an injectable speech preparation, and its take cache.
