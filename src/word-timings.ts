@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { access, readFile, rm } from "node:fs/promises";
+import { access, readFile, realpath, rm } from "node:fs/promises";
 import { constants } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -35,6 +35,16 @@ export interface WhisperTimingOptions {
   whisper_model?: string;
   language?: string;
 }
+
+export interface WhisperRecognitionIdentity {
+  language: string;
+  binary: string;
+  model: string;
+  options: readonly string[];
+}
+
+const WHISPER_JSON_FLAGS = ["-oj", "-ojf"] as const;
+const WHISPER_NO_PRINT = "-np";
 
 async function fileExists(pathName: string): Promise<boolean> {
   try {
@@ -191,10 +201,7 @@ async function runWhisperCli(binary: string, args: string[]): Promise<void> {
   });
 }
 
-export async function runWhisperCliWordTimings(
-  audioPath: string,
-  options: WhisperTimingOptions = {},
-): Promise<WordTimingResult> {
+async function resolveWhisperInvocation(options: WhisperTimingOptions) {
   const binary = await resolveWhisperBinary(options.whisper_binary);
   const model =
     options.whisper_model ||
@@ -208,20 +215,26 @@ export async function runWhisperCliWordTimings(
   if (!model) {
     throw new Error("No whisper model found for word timing alignment");
   }
+  return { binary, model, language: options.language || "en" };
+}
 
-  const outputBase = path.join(options.output_directory ?? os.tmpdir(), `narrationlayer-whisper-${randomUUID()}`);
+async function transcribe(
+  audioPath: string,
+  { binary, model, language }: Awaited<ReturnType<typeof resolveWhisperInvocation>>,
+  outputDirectory?: string,
+): Promise<WordTimingResult> {
+  const outputBase = path.join(outputDirectory ?? os.tmpdir(), `narrationlayer-whisper-${randomUUID()}`);
   await runWhisperCli(binary, [
     "-m",
     model,
     "-f",
     audioPath,
     "-l",
-    options.language || "en",
-    "-oj",
-    "-ojf",
+    language,
+    ...WHISPER_JSON_FLAGS,
     "-of",
     outputBase,
-    "-np",
+    WHISPER_NO_PRINT,
   ]);
   const outputPath = `${outputBase}.json`;
   try {
@@ -233,4 +246,26 @@ export async function runWhisperCliWordTimings(
   } finally {
     await rm(outputPath, { force: true });
   }
+}
+
+export async function runWhisperCliWordTimings(
+  audioPath: string,
+  options: WhisperTimingOptions = {},
+): Promise<WordTimingResult> {
+  return transcribe(audioPath, await resolveWhisperInvocation(options), options.output_directory);
+}
+
+/** Capture the executable and model selected for this recognition pass. */
+export async function runWhisperCliWordTimingsWithIdentity(
+  audioPath: string,
+  options: WhisperTimingOptions,
+): Promise<WordTimingResult & { identity?: WhisperRecognitionIdentity }> {
+  const invocation = await resolveWhisperInvocation(options);
+  const binary = Bun.which(invocation.binary);
+  const model = await realpath(invocation.model).catch(() => undefined);
+  const timing = await transcribe(audioPath, { ...invocation, binary: binary ?? invocation.binary }, options.output_directory);
+  if (!binary || !model) return timing;
+  return { ...timing, identity: {
+    binary, model, language: invocation.language, options: [...WHISPER_JSON_FLAGS, WHISPER_NO_PRINT],
+  } };
 }

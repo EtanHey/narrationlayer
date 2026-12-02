@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
+import type { WordTiming } from "../../schema.js";
+import type { WhisperRecognitionIdentity } from "../../word-timings.js";
 
 /**
  * Synth params that affect the OUTPUT bytes. The content-hash key is computed over
@@ -46,6 +48,10 @@ export const LOCAL_TTS_RENDER_VERSION: number = 5;
  */
 export const TAKE_CHECKS_VERSION: number = 3;
 
+export async function hashTakeWav(wav: string): Promise<string> {
+  return createHash("sha256").update(await readFile(wav)).digest("hex");
+}
+
 /** Read a checks version only when its digest matches the candidate bytes the caller copied. */
 export async function readTakeChecksVersion(cacheDir: string, cacheKey: string,
   candidateWav = path.join(cacheDir, `${cacheKey}.wav`)): Promise<number | null> {
@@ -54,7 +60,7 @@ export async function readTakeChecksVersion(cacheDir: string, cacheKey: string,
     if (typeof record !== "object" || record === null || !("takeChecksVersion" in record) || !("wavSha256" in record)
       || typeof record.takeChecksVersion !== "number" || !Number.isSafeInteger(record.takeChecksVersion)
       || record.takeChecksVersion < 1 || typeof record.wavSha256 !== "string" || !/^[a-f0-9]{64}$/.test(record.wavSha256)) return null;
-    const digest = createHash("sha256").update(await readFile(candidateWav)).digest("hex");
+    const digest = await hashTakeWav(candidateWav);
     return digest === record.wavSha256 ? record.takeChecksVersion : null;
   } catch {
     return null;
@@ -66,7 +72,7 @@ export async function writeTakeChecksVersion(cacheDir: string, cacheKey: string,
   candidateWav = path.join(cacheDir, `${cacheKey}.wav`)): Promise<void> {
   const file = path.join(cacheDir, `${cacheKey}.checks.json`);
   const temporaryPath = `${file}.tmp-${process.pid}`;
-  const wavSha256 = createHash("sha256").update(await readFile(candidateWav)).digest("hex");
+  const wavSha256 = await hashTakeWav(candidateWav);
   await writeFile(temporaryPath, `${JSON.stringify({ takeChecksVersion: TAKE_CHECKS_VERSION, wavSha256 })}\n`, "utf8");
   await rename(temporaryPath, file);
 }
@@ -183,6 +189,7 @@ export async function clearTakeCacheReceipt(output: string): Promise<void> {
 }
 
 export interface TakeCheckReceipt {
+  recognition?: { words: WordTiming[]; identity: WhisperRecognitionIdentity; wavSha256: string };
   wordMatch?: {
     keptBest?: boolean;
     model: string;

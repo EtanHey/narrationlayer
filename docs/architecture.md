@@ -218,6 +218,37 @@ reason to the row's rerecorded list. Anything else, and any change to the
 projection or the run split in tests/compat/take-cache-version.test.ts, is a
 review stop.
 
+### Kept-take recognition receipt
+
+The runner's `<output>.cache.json` may contain `takeChecks.recognition`.
+The object contains all three fields together.
+
+| Field | Type and meaning |
+|---|---|
+| `words` | Array of `{ index: number, word: string, start: number, end: number, confidence?: number }` from the Whisper timing parser before script alignment. Indexes start at zero. Times are seconds from the start of the WAV. |
+| `identity` | `{ language: string, binary: string, model: string, options: string[] }`. This records the effective language, the absolute executable path selected for the invocation, the model's resolved filesystem path, and the ordered CLI flags `["-oj", "-ojf", "-np"]`. The input WAV and temporary JSON output paths are per-run arguments and are excluded from `options`. The binary and model fields identify the configured files by path. |
+| `wavSha256` | The lowercase 64-character SHA-256 hex digest of the complete WAV fed to Whisper. The runner verifies the published WAV against it before writing the receipt. |
+
+The runner includes the object when it ran recognition on the kept WAV and
+could resolve the identity and verify the digest. A checked cache hit runs
+recognition on the copied WAV with the current configuration. An older cache
+entry can therefore produce this evidence after recognition. The cache and its
+checks stamp supply no transcript. If the retry loop restores an earlier best
+WAV, the receipt carries that attempt's words and identity alongside its
+`wordMatch` verdict. A kept-best word mismatch can carry reusable timing evidence,
+including an empty `words` array if the recognizer returned no words.
+
+The object is absent when take checks are disabled, when they skip recognition
+(for example for non-Latin-only text), when a word-only injected recognizer has
+no recorded identity, or when the identity or WAV binding cannot be established.
+Recognition errors still fail the checked run according to the existing policy.
+
+Consumers may reuse the words only when every identity field matches the
+recognition they intend to run and the SHA-256 of their exact input WAV matches
+`wavSha256`. Fall back to recognition when the object is absent or either
+comparison fails. Keep these raw words separate from script alignment and
+`takeChecks.wordMatch`. Handle the receipt as transcript data.
+
 ## Legacy paths
 
 `tests/compat/legacy-paths.manifest.generated.json` freezes 24 modules (every

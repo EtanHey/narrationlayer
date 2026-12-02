@@ -1,6 +1,6 @@
 import { spawnChecked } from "./support/spawn.js";
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { renderLocalTts, type LocalTtsRenderOptions } from "../src/pipelines/local-tts/index.js";
@@ -49,6 +49,107 @@ async function fixture(failures: number, seconds = 1, vary = false, text = "Hell
   return { args, dir, calls: () => calls, async close() { server.stop(true); await rm(dir, { recursive: true, force: true }); } };
 }
 const receipt = async (output: string) => JSON.parse(await readFile(`${output}.cache.json`, "utf8"));
+
+async function fakeWhisper(dir: string, transcripts: string[][]) {
+  const home = await realpath(dir);
+  const model = path.join(home, ".cache/whisper/ggml-large-v3-turbo.bin");
+  await mkdir(path.dirname(model), { recursive: true });
+  await writeFile(model, "invented model");
+  const calls = path.join(home, "whisper-calls");
+  await mkdir(calls);
+  const binary = path.join(home, "fake-whisper");
+  const alternate = path.join(home, "other-fake-whisper");
+  const script = `#!${process.execPath}
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+const arg = name => args[args.indexOf(name) + 1];
+const calls = ${JSON.stringify(calls)};
+const i = fs.readdirSync(calls).length;
+fs.copyFileSync(arg("-f"), path.join(calls, String(i)));
+if (arg("-m") !== ${JSON.stringify(model)} || arg("-l") !== "en"
+    || !["-oj", "-ojf", "-np"].every(flag => args.includes(flag))) throw Error("unexpected recognition arguments");
+const tokens = ${JSON.stringify(transcripts)}[i].map((word, index) => ({
+  text: " " + word, offsets: { from: index * 200, to: (index + 1) * 200 }, p: 0.9,
+}));
+fs.writeFileSync(arg("-of") + ".json", JSON.stringify({ transcription: [{ tokens }] }));
+`;
+  await writeFile(binary, script, { mode: 0o755 });
+  await writeFile(alternate, script, { mode: 0o755 });
+  const auth = path.join(home, "test-auth");
+  await writeFile(auth, "synthetic");
+  return {
+    binary, alternate, model,
+    wav: (index: number) => readFile(path.join(calls, String(index))),
+    async render(args: LocalTtsRenderOptions, executable = binary) {
+      const child = Bun.spawn([process.execPath, "bin/local-tts-runner.ts",
+        "--text", args.text, "--output", args.output, "--reference", args.resolved.referenceClip,
+        "--reference-text", args.resolved.referenceText, "--auth-token-file", auth,
+        "--daemon-url", args.resolved.daemonUrl, "--cache-dir", args.cacheDir,
+        "--take-checks", "--pitch-ceiling", "300"], {
+        env: { ...process.env, HOME: home, SPOKENLAYER_WHISPER_BINARY: executable },
+        stdout: "ignore", stderr: "pipe",
+      });
+      const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+      if (exit !== 0) throw new Error(`fixture render exited ${exit}: ${stderr}`);
+      return stderr;
+    },
+  };
+}
+
+function recognitionFor(wav: Buffer, words: string[], binary: string, model: string) {
+  return {
+    wavSha256: createHash("sha256").update(wav).digest("hex"),
+    identity: { language: "en", binary, model, options: ["-oj", "-ojf", "-np"] },
+    words: words.map((word, index) => ({ word, index, start: index / 5, end: (index + 1) / 5, confidence: 0.9 })),
+  };
+}
+
+test("kept timings follow the actual WAV and recognizer on renders and cache hits", async () => {
+  const f = await fixture(0);
+  const transcripts = [["Hello!", "moon"], ["Hello?", "moon"], ["Hello.", "moon"], ["Hello", "moon"]];
+  try {
+    const whisper = await fakeWhisper(f.dir, transcripts);
+    expect(await whisper.render(f.args)).not.toContain("cache HIT");
+    const cached = path.join(f.args.cacheDir, `${(await receipt(f.args.output)).cacheKey}.wav`);
+    const actual: unknown[] = [];
+    const expected: ReturnType<typeof recognitionFor>[] = [];
+    for (let i = 0; i < transcripts.length; i++) {
+      const binary = i < 2 ? whisper.binary : whisper.alternate;
+      if (i > 0) {
+        if (i === 3) await writeFile(cached, tone(195));
+        expect(await whisper.render(f.args, binary)).toContain("cache HIT");
+      }
+      const wav = await readFile(f.args.output);
+      expect(wav).toEqual(await whisper.wav(i));
+      const checks = (await receipt(f.args.output)).takeChecks;
+      expect(checks.wordMatch.pass).toBe(true);
+      actual.push(checks.recognition);
+      expected.push(recognitionFor(wav, transcripts[i]!, binary, whisper.model));
+    }
+    expect((await receipt(f.args.output)).takeChecks.cachedChecks).toMatchObject({
+      recordedVersion: null, action: "re-judged",
+    });
+    expect(f.calls()).toBe(1);
+    expect(actual).toEqual(expected);
+  } finally { await f.close(); }
+});
+
+test("kept timings are restored with the earlier best WAV and its failing verdict", async () => {
+  const f = await fixture(0, 1, true);
+  const transcripts = [["Goodbye", "stars"], ["Hello", "sun"], ["Goodbye", "planets"]];
+  try {
+    const whisper = await fakeWhisper(f.dir, transcripts);
+    await whisper.render(f.args);
+    expect(f.calls()).toBe(3);
+    const wav = await readFile(f.args.output);
+    expect(wav).toEqual(await whisper.wav(1));
+    expect(wav).not.toEqual(await whisper.wav(2));
+    const checks = (await receipt(f.args.output)).takeChecks;
+    expect(checks.wordMatch).toMatchObject({ pass: false, keptBest: true });
+    expect(checks.recognition).toEqual(recognitionFor(wav, transcripts[1]!, whisper.binary, whisper.model));
+  } finally { await f.close(); }
+});
 
 test("stale cached long no-pause takes are re-made to judge their split joins", async () => {
   const text = Array(35).fill("hello").join(" ");
@@ -246,7 +347,9 @@ test("whole-take mismatch retries and rejects cached words before publication", 
     expect(r.takeChecks.failures[0].reason).toContain("substitution");
     await renderLocalTts(f.args);
     expect(checks).toBe(4);
-    expect((await receipt(f.args.output)).takeChecks.wordMatch).toMatchObject({ pass: true, setting: "a", edits: [] });
+    const keptChecks = (await receipt(f.args.output)).takeChecks;
+    expect(keptChecks.wordMatch).toMatchObject({ pass: true, setting: "a", edits: [] });
+    expect(keptChecks).not.toHaveProperty("recognition");
     expect(f.calls()).toBe(3);
   } finally { await f.close(); }
 });
@@ -319,8 +422,10 @@ test("non-Latin spoken text skips recognition with an explicit receipt note", as
   try {
     await renderLocalTts(f.args);
     expect(f.calls()).toBe(1);
-    expect((await receipt(f.args.output)).takeChecks.wordMatch).toMatchObject({
+    const checks = (await receipt(f.args.output)).takeChecks;
+    expect(checks.wordMatch).toMatchObject({
       note: "not judged: no Latin-script words", model: "not-run", edits: [] });
+    expect(checks).not.toHaveProperty("recognition");
   } finally { await f.close(); }
 });
 test("word flags require take-checks and name the flags in the error", () => {

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
-import { runWhisperCliWordTimings } from "../../word-timings.js";
+import { runWhisperCliWordTimingsWithIdentity } from "../../word-timings.js";
 import { CUT_ENDING_DEFAULTS, pitchRunaway, wordMismatches, type RecognisedWord, type WordCheckSetting } from "../../quality/take-checks.js";
 import { cutJoinsInKeptPieces, cutTakeEnd, readKeptPieces } from "../../quality/check-take.js";
 import { openingPitch, openingPitchReason } from "../../quality/opening-pitch.js";
@@ -15,7 +15,7 @@ import { RunnerFailure, TakeCheckError } from "./failure.js";
 import { DEFAULT_COLON_PAUSE_SECONDS, MAX_BREATHING_PIECE_WORDS, splitPauseSeconds } from "../../plan/breathing.js";
 import { applyBreathingInPlace, planBreathingPieces } from "./breathing.js";
 import { loudnessNormalizeInPlace } from "./loudness.js";
-import { hashReferenceClip, computeContentHashKey, readTakeChecksVersion, TAKE_CHECKS_VERSION, writeTakeCacheReceipt,
+import { hashReferenceClip, hashTakeWav, computeContentHashKey, readTakeChecksVersion, TAKE_CHECKS_VERSION, writeTakeCacheReceipt,
   writeTakeChecksVersion, type CacheKeyParams } from "./take-cache.js";
 import { assertKeepPiecesDir, keepPieces } from "./keep-pieces.js";
 
@@ -303,6 +303,7 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
   let key = "";
   const wordAttempts: { source: "cache" | "render"; attempt: number; editCount: number | null }[] = [];
   let best: { count: number; result: LocalTtsRenderResult; source: "cache" | "render";
+    recognition: TakeCheckReceipt["recognition"];
     wordMatch: NonNullable<TakeCheckReceipt["wordMatch"]>; pitchNote: TakeCheckReceipt["pitchNote"];
     cutEnding: TakeCheckReceipt["cutEnding"]; cutJoins: TakeCheckReceipt["cutJoins"] } | undefined;
   try {
@@ -347,6 +348,7 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
       const pitchFailed = reason !== undefined;
       let wordFailed = false;
       let recognised: readonly RecognisedWord[] = [];
+      let recognition: TakeCheckReceipt["recognition"];
       if (!reason) {
         try {
           const spoken = await readFile(`${output}.spoken.txt`, "utf8");
@@ -357,19 +359,26 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
             evidence.wordMatch = { pass: true, setting: checks.wordCheckSetting ?? "a", attempts: wordAttempts,
               edits: [], note: "not judged: no Latin-script words", model: "not-run" };
           } else {
-          const modelPath = path.join(os.homedir(), ".cache/whisper/ggml-large-v3-turbo.bin");
-          if (!args.recogniseTake && !existsSync(modelPath)) throw new Error(`take checks require model: ${modelPath}`);
-          const words = args.recogniseTake ? await args.recogniseTake(output)
-            : (await runWhisperCliWordTimings(output, { output_directory: stage, whisper_model: modelPath })).words;
-          recognised = words;
-          const wordMatch = wordMismatches(expected, words,
-            { setting: checks.wordCheckSetting, commonWords: checks.commonWords });
-          wordAttempts.push({ source, attempt: evidence.attempts, editCount: wordMatch.edits.length });
-          wordFailed = !wordMatch.pass;
-          evidence.wordMatch = { pass: wordMatch.pass, setting: wordMatch.setting, attempts: wordAttempts,
-            model: args.recogniseTake ? "injected-recognizer" : "ggml-large-v3-turbo.bin",
-            edits: wordMatch.edits.map(({ kind, sentIndex, recognisedIndex, start, end }) => ({ kind, sentIndex, recognisedIndex, start, end })) };
-          if (!wordMatch.pass) reason = `word-mismatch:${JSON.stringify(wordMatch.edits.map(({ kind, sentIndex, start, end }) => ({ kind, sentIndex, start, end })))}`;
+            if (args.recogniseTake) {
+              recognised = await args.recogniseTake(output);
+            } else {
+              const modelPath = path.join(os.homedir(), ".cache/whisper/ggml-large-v3-turbo.bin");
+              if (!existsSync(modelPath)) throw new Error(`take checks require model: ${modelPath}`);
+              const wavSha256 = await hashTakeWav(output).catch(() => undefined);
+              const { words, identity } = await runWhisperCliWordTimingsWithIdentity(output, {
+                output_directory: stage, whisper_model: modelPath,
+              });
+              recognised = words;
+              if (identity && wavSha256) recognition = { words, identity, wavSha256 };
+            }
+            const wordMatch = wordMismatches(expected, recognised,
+              { setting: checks.wordCheckSetting, commonWords: checks.commonWords });
+            wordAttempts.push({ source, attempt: evidence.attempts, editCount: wordMatch.edits.length });
+            wordFailed = !wordMatch.pass;
+            evidence.wordMatch = { pass: wordMatch.pass, setting: wordMatch.setting, attempts: wordAttempts,
+              model: args.recogniseTake ? "injected-recognizer" : "ggml-large-v3-turbo.bin",
+              edits: wordMatch.edits.map(({ kind, sentIndex, recognisedIndex, start, end }) => ({ kind, sentIndex, recognisedIndex, start, end })) };
+            if (!wordMatch.pass) reason = `word-mismatch:${JSON.stringify(wordMatch.edits.map(({ kind, sentIndex, start, end }) => ({ kind, sentIndex, start, end })))}`;
           }
         } catch (error) {
           const detail = error instanceof Error ? error.message : "unknown recognition error";
@@ -410,7 +419,7 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
       if (pitchFailed) wordAttempts.push({ source, attempt: evidence.attempts, editCount: null });
       if (reason) evidence.failures.push({ source, attempt: evidence.attempts, reason });
       if (wordFailed && evidence.wordMatch && (!best || evidence.wordMatch.edits.length < best.count)) {
-        best = { count: evidence.wordMatch.edits.length, result, source,
+        best = { count: evidence.wordMatch.edits.length, result, source, recognition,
           wordMatch: evidence.wordMatch, pitchNote: evidence.pitchNote, cutEnding: evidence.cutEnding, cutJoins: evidence.cutJoins };
         await copyFile(output, path.join(stage, "best.wav"));
         await copyFile(`${output}.spoken.txt`, path.join(stage, "best.spoken.txt"));
@@ -423,6 +432,7 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
         await rm(pieces, { recursive: true, force: true });
         if (existsSync(path.join(stage, "best-pieces"))) await cp(path.join(stage, "best-pieces"), pieces, { recursive: true });
         result = best.result; source = best.source;
+        recognition = best.recognition;
         evidence.wordMatch = { ...best.wordMatch, keptBest: true, attempts: wordAttempts };
         if (best.pitchNote) evidence.pitchNote = best.pitchNote;
         else delete evidence.pitchNote;
@@ -449,6 +459,9 @@ export async function renderLocalTts(args: LocalTtsRenderOptions): Promise<Local
         const keptPieces = args.keepPiecesDir === undefined ? undefined : source === "cache"
           ? { dir: args.keepPiecesDir, count: 0, skipped: PIECES_ON_HIT }
           : { dir: args.keepPiecesDir, count: JSON.parse(await readFile(path.join(args.keepPiecesDir, "pieces.json"), "utf8")).pieces.length };
+        if (recognition && recognition.wavSha256 === await hashTakeWav(args.output).catch(() => undefined)) {
+          evidence.recognition = recognition;
+        }
         await writeTakeCacheReceipt(args.output, key, { cacheEnabled: cacheAccepted,
           refreshed: args.refreshCache && cacheAccepted, keptPieces, takeChecks: evidence });
         const pitchNote = evidence.pitchNote ? ` pitch=${evidence.pitchNote}` : "";

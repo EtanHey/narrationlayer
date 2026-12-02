@@ -119,6 +119,9 @@ with its expected path when missing; they do not use the general model fallback
 or `SPOKENLAYER_WHISPER_MODEL`. Audio bytes,
 pauses and the render version are unchanged.
 
+The checked take may also carry raw timed words bound to its WAV and recognizer.
+See the [kept-take recognition receipt](docs/architecture.md#kept-take-recognition-receipt).
+
 After recognition, every `--take-checks` attempt also checks for a cut ending
 (`cutEnding` in `src/quality/take-checks.ts`): the take stopped while its last word was
 still sounding. The take is decoded at 16 kHz; the audio end is the first sample of any
