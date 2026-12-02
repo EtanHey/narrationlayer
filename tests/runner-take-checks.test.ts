@@ -1,6 +1,6 @@
 import { spawnChecked } from "./support/spawn.js";
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { renderLocalTts, type LocalTtsRenderOptions } from "../src/pipelines/local-tts/index.js";
@@ -148,6 +148,21 @@ test("kept timings are restored with the earlier best WAV and its failing verdic
     const checks = (await receipt(f.args.output)).takeChecks;
     expect(checks.wordMatch).toMatchObject({ pass: false, keptBest: true });
     expect(checks.recognition).toEqual(recognitionFor(wav, transcripts[1]!, whisper.binary, whisper.model));
+  } finally { await f.close(); }
+});
+
+// Lead review of #166: the identity names the installed build, so a recognizer reached through a
+// symlink (Homebrew's /opt/homebrew/bin/whisper-cli -> Cellar/<version>) records the real file.
+test("kept timings record the recognizer's resolved path, not its symlink", async () => {
+  const f = await fixture(0);
+  try {
+    const whisper = await fakeWhisper(f.dir, [["Hello", "moon"]]);
+    const link = path.join(path.dirname(whisper.binary), "whisper-link");
+    await symlink(whisper.binary, link);
+    await whisper.render(f.args, link);
+    const wav = await readFile(f.args.output);
+    expect((await receipt(f.args.output)).takeChecks.recognition)
+      .toEqual(recognitionFor(wav, ["Hello", "moon"], whisper.binary, whisper.model));
   } finally { await f.close(); }
 });
 

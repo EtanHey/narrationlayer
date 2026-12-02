@@ -261,9 +261,12 @@ export async function runWhisperCliWordTimingsWithIdentity(
   options: WhisperTimingOptions,
 ): Promise<WordTimingResult & { identity?: WhisperRecognitionIdentity }> {
   const invocation = await resolveWhisperInvocation(options);
-  const binary = Bun.which(invocation.binary);
+  // Resolve symlinks for both files, so the identity names the installed build: Homebrew's
+  // /opt/homebrew/bin/whisper-cli points at a versioned Cellar path that changes on upgrade.
+  const found = Bun.which(invocation.binary);
+  const binary = found ? await realpath(found).catch(() => undefined) : undefined;
   const model = await realpath(invocation.model).catch(() => undefined);
-  const timing = await transcribe(audioPath, { ...invocation, binary: binary ?? invocation.binary }, options.output_directory);
+  const timing = await transcribe(audioPath, { ...invocation, binary: found ?? invocation.binary }, options.output_directory);
   if (!binary || !model) return timing;
   return { ...timing, identity: {
     binary, model, language: invocation.language, options: [...WHISPER_JSON_FLAGS, WHISPER_NO_PRINT],

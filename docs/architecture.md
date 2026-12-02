@@ -226,7 +226,7 @@ The object contains all three fields together.
 | Field | Type and meaning |
 |---|---|
 | `words` | Array of `{ index: number, word: string, start: number, end: number, confidence?: number }` from the Whisper timing parser before script alignment. Indexes start at zero. Times are seconds from the start of the WAV. |
-| `identity` | `{ language: string, binary: string, model: string, options: string[] }`. This records the effective language, the absolute executable path selected for the invocation, the model's resolved filesystem path, and the ordered CLI flags `["-oj", "-ojf", "-np"]`. The input WAV and temporary JSON output paths are per-run arguments and are excluded from `options`. The binary and model fields identify the configured files by path. |
+| `identity` | `{ language: string, binary: string, model: string, options: string[] }`. This records the effective language, the resolved (symlink-free) path of the executable selected for the invocation, so a Homebrew upgrade changes it, the model's resolved filesystem path, and the ordered CLI flags `["-oj", "-ojf", "-np"]`. The input WAV and temporary JSON output paths are per-run arguments and are excluded from `options`. The binary and model fields identify the configured files by path. |
 | `wavSha256` | The lowercase 64-character SHA-256 hex digest of the complete WAV fed to Whisper. The runner verifies the published WAV against it before writing the receipt. |
 
 The runner includes the object when it ran recognition on the kept WAV and
